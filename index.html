@@ -71,6 +71,14 @@ table.keys td:first-child{border-radius:10px 0 0 10px;color:#c2410c;white-space:
 table.keys td:last-child{border-radius:0 10px 10px 0;border-right:2px solid #ead9bb}
 kbd{display:inline-block;background:linear-gradient(#fff,#eee2cc);border:2px solid var(--ink);border-radius:7px;padding:0 7px;margin:1px;font-family:"UCDisp","UCRound",sans-serif;font-size:14px;font-weight:400;box-shadow:0 2px 0 var(--ink)}
 #touch{position:fixed;inset:0;z-index:10;pointer-events:none}
+#emobox{position:absolute;right:212px;bottom:18px;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px;pointer-events:auto}
+#emoBtn{width:58px;height:58px;border-radius:50%;border:3px solid var(--ink);background:linear-gradient(#fffdf8,#e8d9bc);font-size:26px;touch-action:none;box-shadow:0 4px 0 var(--ink);opacity:.94}
+#emoBtn.on{background:linear-gradient(#ffcf4d,#ff9f1c)}
+#emoList{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#emoList button{border:3px solid var(--ink);border-radius:14px;background:#fffaf0;font-family:var(--fd);font-weight:800;font-size:15px;padding:8px 10px;touch-action:none;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.stage.bonus{background:linear-gradient(#fff6d6,#ffe39a)}
+.stage.bonus .num{background:linear-gradient(#ffcf4d,#f08c00)}
+.mtabs{display:flex}.mtabs .wtab{flex:1}
 #joyzone{position:absolute;left:0;bottom:0;width:45%;height:65%;pointer-events:auto;touch-action:none}
 #joybase{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(20,14,10,.28);border:3px solid rgba(255,255,255,.55);display:none}
 #joyknob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e6dccb);border:3px solid var(--ink)}
@@ -134,10 +142,10 @@ kbd{display:inline-block;background:linear-gradient(#fff,#eee2cc);border:2px sol
 .wtab.on{color:var(--ink);border-bottom:4px solid var(--accent);padding-bottom:4px;background:linear-gradient(rgba(255,159,28,0),rgba(255,159,28,.14))}
 .wtab.on span{color:#e8590c}
 .wtab.locked{opacity:.6}
-#modeTabs{gap:4px;padding:4px;margin-bottom:8px;background:#3b281c;border-radius:14px;box-shadow:inset 0 2px 0 rgba(0,0,0,.35)}
-#modeTabs .wtab{border:0;border-radius:10px;padding:7px 10px;font-size:18px;color:#e8d6b8;background:transparent}
-#modeTabs .wtab:hover{background:rgba(255,255,255,.08)}
-#modeTabs .wtab.on{color:#fff;text-shadow:var(--ts);background:linear-gradient(#ffcf4d,#ff9f1c);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)}
+#modeTabs,.mtabs{gap:4px;padding:4px;margin-bottom:8px;background:#3b281c;border-radius:14px;box-shadow:inset 0 2px 0 rgba(0,0,0,.35)}
+#modeTabs .wtab,.mtabs .wtab{border:0;border-radius:10px;padding:7px 10px;font-size:18px;color:#e8d6b8;background:transparent}
+#modeTabs .wtab:hover,.mtabs .wtab:hover{background:rgba(255,255,255,.08)}
+#modeTabs .wtab.on,.mtabs .wtab.on{color:#fff;text-shadow:var(--ts);background:linear-gradient(#ffcf4d,#ff9f1c);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.5)}
 .panel.wide{max-width:1060px}
 .lobbygrid{display:flex;gap:22px;align-items:flex-start}
 .lobbygrid>div{flex:1;min-width:0}
@@ -248,6 +256,7 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
     <button data-b="sw">교대</button><button data-b="d">대시</button>
     <button data-b="g">잡기<br>놓기</button><button data-b="a">작업<br>던지기</button>
   </div>
+  <div id="emobox"><button id="emoBtn" aria-label="빠른 신호">💬</button><div id="emoList" class="hidden"><button data-e="0">🍽️ 접시</button><button data-e="1">🔥 불</button><button data-e="2">🙋 도와줘</button><button data-e="3">👍 좋아</button></div></div>
 </div>
 <button id="escbtn" class="hidden">II 메뉴</button>
 <div id="toast"></div>
@@ -347,6 +356,7 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
 <div id="scr-stages" class="screen hidden">
   <div class="panel">
     <h2>스테이지 선택</h2>
+    <div class="wtabs mtabs" id="soloModeTabs"><button class="wtab" data-en="0">🍽️ 일반 영업</button><button class="wtab" data-en="1">♾️ 무한 영업</button></div>
     <button class="btn sec" id="bTut" style="margin-top:0">🎓 튜토리얼 — 처음이라면 여기부터!</button>
     <div class="stages" id="soloStages"></div>
     <div class="lb hidden" id="lbSolo"></div>
@@ -393,7 +403,7 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
     <button class="btn sec" id="bLobbyLeave">나가기</button>
     </div>
     <div id="hostCtl" class="rcol">
-      <div class="wtabs" id="modeTabs"><button class="wtab" data-mode="0">🤝 협동</button><button class="wtab" data-mode="1">⚔️ 대전 (팀 대결)</button></div>
+      <div class="wtabs" id="modeTabs"><button class="wtab" data-mode="0">🤝 협동</button><button class="wtab" data-mode="2">♾️ 무한 영업</button><button class="wtab" data-mode="1">⚔️ 대전</button></div>
       <div class="muted" id="hostStagesLbl">스테이지 (호스트가 선택)</div>
       <div class="stages" id="hostStages"></div>
       <div class="lb hidden" id="lbHost"></div>
@@ -543,7 +553,7 @@ const ACH = [
   { id: 'star3', name: '완벽한 하루', desc: '아무 스테이지에서 별 3개 받기', item: ['glass', 4] },
   { id: 'world1', name: '월드 1 정복', desc: '월드 1의 모든 스테이지에서 별 1개 이상', item: ['hc', 7] },
   { id: 'stars30', name: '별 수집가', desc: '모은 별이 모두 합쳐 30개', item: ['acc', 2] },
-  { id: 'allclear', name: '주방의 전설', desc: '모든 스테이지에서 별 1개 이상', item: ['hat', 4] },
+  { id: 'allclear', name: '주방의 전설', desc: '모든 스테이지(보너스 제외)에서 별 1개 이상', item: ['hat', 4] },
   { id: 'together', name: '함께 요리', desc: '친구와 함께 한 판 끝내기', item: ['acc', 4] },
   { id: 'vswin', name: '대결의 승자', desc: '대전 모드에서 이기기', item: ['acc', 5] },
 ];
@@ -565,7 +575,7 @@ function saveAchIds() {
   if (STAGES.some((_, i) => st(i) >= 3)) ids.push('star3');
   if (STAGES.every((_, i) => i >= 6 || st(i) >= 1)) ids.push('world1');
   if (STAGES.reduce((a, _, i) => a + st(i), 0) >= 30) ids.push('stars30');
-  if (STAGES.every((_, i) => st(i) >= 1)) ids.push('allclear');
+  if (STAGES.every((s, i) => s.bonus || st(i) >= 1)) ids.push('allclear');
   if (STAGES.some((_, i) => st(i) >= 1)) ids.push('first');
   return ids;
 }
@@ -632,7 +642,7 @@ const FRY_OUT = { potato: 'fries', fish: 'fried_fish' };            // 튀김 �
    Y 튀김기+바구니  X 찜기+바구니  V 오븐 */
 const STAGES = [
   { name: '첫 출근', boss: '어서 와, 신입! 오늘은 토마토 수프만 끓이면 돼. 쉽지? …아마도.',
-    recipes: ['soup_t'], time: 150, oi: 20, ot: 85, stars: [40, 100, 160], dirty: false, plates: 3,
+    recipes: ['soup_t'], time: 150, oi: 20, ot: 85, stars: [30, 75, 125], dirty: false, plates: 3,
     map: [
       '###C##SS###W###',
       '#.............#',
@@ -644,7 +654,7 @@ const STAGES = [
       '#.............E',
       '###C###########'] },
   { name: '샐러드 바', boss: '건강 열풍이야! 상추만 올려도 다이어트 샐러드라고 우기면 돼. 설거지도 잊지 말고.',
-    recipes: ['salad', 'diet'], time: 170, oi: 17, ot: 70, stars: [50, 120, 190], dirty: true, plates: 3,
+    recipes: ['salad', 'diet'], time: 170, oi: 17, ot: 70, stars: [35, 80, 135], dirty: true, plates: 3,
     map: [
       '####CC###W#####',
       '#.............#',
@@ -656,7 +666,7 @@ const STAGES = [
       'G.............#',
       '#######E####C##'] },
   { name: '반으로 갈린 주방', boss: '공사 업체가 주방 한가운데에 조리대를 박아 버렸네. 던져! 재료를 던지라고!',
-    recipes: ['soup_t', 'soup_o'], time: 180, oi: 22, ot: 90, stars: [30, 90, 160], dirty: true, plates: 3,
+    recipes: ['soup_t', 'soup_o'], time: 180, oi: 22, ot: 90, stars: [20, 50, 85], dirty: true, plates: 3,
     map: [
       '###C#####SS#W##',
       '#......#......#',
@@ -668,7 +678,7 @@ const STAGES = [
       'G......#......E',
       '###C#######G###'] },
   { name: '빙판 횟집', boss: '냉장고가 터져서 바닥이 꽁꽁 얼었어. 회는 신선해야 제맛이지! 미끄러지지 말고!',
-    recipes: ['sashimi', 'salad', 'diet'], time: 180, oi: 18, ot: 80, stars: [30, 90, 160], dirty: true, plates: 4,
+    recipes: ['sashimi', 'salad', 'diet'], time: 180, oi: 18, ot: 90, stars: [20, 45, 80], dirty: true, plates: 4,
     map: [
       '###F###CC##W###',
       '#~~~~~~~~~~~~~#',
@@ -680,7 +690,7 @@ const STAGES = [
       'G~~~~~~~~~~~~~#',
       '#####C####E####'] },
   { name: '컨베이어 공장', boss: '효율을 위해 바닥에 컨베이어를 깔았어. 왜 바닥에 깔았냐고? 묻지 마.',
-    recipes: ['burger', 'plainburger'], time: 200, oi: 22, ot: 95, stars: [50, 130, 230], dirty: true, plates: 4,
+    recipes: ['burger', 'plainburger'], time: 200, oi: 22, ot: 95, stars: [45, 110, 180], dirty: true, plates: 4,
     map: [
       '###M##PP##B#W##',
       '#.............#',
@@ -692,7 +702,7 @@ const STAGES = [
       'G.............#',
       '####C####E#####'] },
   { name: '흔들다리 주방', boss: '주방이 두 섬으로 갈라졌어! 다리는 번갈아 열리니까 잘 보고 건너. 떨어지면… 수영 실력을 믿어.',
-    recipes: ['burger', 'soup_t'], time: 210, oi: 22, ot: 110, stars: [40, 100, 170], dirty: true, plates: 4,
+    recipes: ['burger', 'soup_t'], time: 210, oi: 22, ot: 110, stars: [30, 75, 125], dirty: true, plates: 4,
     map: [
       '###T#C#  #S#W##',
       '#.....#  #....#',
@@ -705,7 +715,7 @@ const STAGES = [
       '###C###  #SPG##'] },
   // ---------------- 월드 2 ----------------
   { name: '정전 주방', gim: 'dark', boss: '이 동네 전기가 자꾸 나가! 불이 꺼져도 손전등 불빛을 믿고 계속 요리해. 깜빡이면 곧 꺼진다는 뜻이야.',
-    recipes: ['soup_t', 'salad'], time: 200, oi: 19, ot: 100, stars: [30, 90, 150], dirty: true, plates: 4,
+    recipes: ['soup_t', 'salad'], time: 200, oi: 19, ot: 115, stars: [25, 55, 95], dirty: true, plates: 4,
     map: [
       '###C##SS##W####',
       '#.............R',
@@ -717,7 +727,7 @@ const STAGES = [
       'G.............E',
       '#####C#########'] },
   { name: '바람 부는 옥상', gim: 'wind', boss: '옥상 가게는 전망이 끝내주지! 대신 돌풍이 불면 몸이 밀리니까 구멍 근처에선 조심해.',
-    recipes: ['salad', 'sashimi', 'diet'], time: 190, oi: 17, ot: 80, stars: [40, 110, 180], dirty: true, plates: 4,
+    recipes: ['salad', 'sashimi', 'diet'], time: 190, oi: 17, ot: 80, stars: [40, 95, 155], dirty: true, plates: 4,
     map: [
       '###F##C#C##W###',
       '#.............R',
@@ -729,7 +739,7 @@ const STAGES = [
       'G.............E',
       '######C########'] },
   { name: '순간이동 주방', gim: 'portal', boss: '건축 회사가 문 대신 순간이동 발판을 깔았대… 같은 색 발판끼리 이어져 있어. 조리대 너머로 건네는 것도 잊지 마!',
-    recipes: ['burger', 'soup_t'], time: 210, oi: 22, ot: 110, stars: [50, 140, 230], dirty: true, plates: 4,
+    recipes: ['burger', 'soup_t'], time: 210, oi: 22, ot: 110, stars: [50, 120, 200], dirty: true, plates: 4,
     map: [
       '#C#C##S#P###W##',
       'M....#...#....R',
@@ -741,7 +751,7 @@ const STAGES = [
       '#....#...#....E',
       '###C##E########'] },
   { name: '쥐 소동', gim: 'mice', boss: '쥐들이 재료를 노리고 있어! 조리대에 재료를 오래 두지 말고, 쥐가 보이면 다가가서 쫓아내.',
-    recipes: ['burger', 'salad', 'plainburger'], time: 210, oi: 18, ot: 90, stars: [40, 100, 170], dirty: true, plates: 4,
+    recipes: ['burger', 'salad', 'plainburger'], time: 210, oi: 18, ot: 105, stars: [20, 55, 90], dirty: true, plates: 4,
     map: [
       '#h#C##PP##B#W##',
       '#.............R',
@@ -754,7 +764,7 @@ const STAGES = [
       '####C####C#####'] },
   // ---------------- 월드 3: 새 메뉴 ----------------
   { name: '튀김 분식집', boss: '새 메뉴는 튀김이야! 튀김기는 금방 익고 금방 타. 다 튀겨지면 바로 꺼내 접시에 담아!',
-    recipes: ['fries', 'fishchips'], time: 200, oi: 17, ot: 85, stars: [50, 140, 270], dirty: true, plates: 4,
+    recipes: ['fries', 'fishchips'], time: 200, oi: 17, ot: 85, stars: [40, 105, 175], dirty: true, plates: 4,
     map: [
       '###C##YY##W####',
       '#.............R',
@@ -766,7 +776,7 @@ const STAGES = [
       'G.............E',
       '####C###C######'] },
   { name: '화덕 피자', boss: '도우 상자에서 반죽을 꺼내 조리대에 놓고, 썬 치즈랑 토마토를 올린 다음 오븐에 넣어. 너무 오래 두면 타!',
-    recipes: ['pizza_c', 'pizza_t'], time: 200, oi: 18, ot: 95, stars: [50, 130, 250], dirty: true, plates: 4,
+    recipes: ['pizza_c', 'pizza_t'], time: 200, oi: 18, ot: 95, stars: [35, 85, 140], dirty: true, plates: 4,
     map: [
       '###VV##C#C#W###',
       '#.............R',
@@ -778,7 +788,7 @@ const STAGES = [
       'G.............E',
       '######C########'] },
   { name: '만두 찜집', boss: '찜기에 썬 고기와 양파를 넣으면 만두가 쪄져. 오래 걸리지만 타지는 않아. 기다리는 동안 감자튀김도 챙겨!',
-    recipes: ['dumpling', 'fries'], time: 200, oi: 17, ot: 90, stars: [50, 140, 230], dirty: true, plates: 4,
+    recipes: ['dumpling', 'fries'], time: 200, oi: 17, ot: 90, stars: [45, 110, 185], dirty: true, plates: 4,
     map: [
       '##XX##C#C##W###',
       '#.............R',
@@ -790,7 +800,7 @@ const STAGES = [
       'G.............E',
       '####C##########'] },
   { name: '푸드코트', boss: '오늘은 푸드코트 개장일! 치즈버거, 피자, 만두, 감자튀김까지 전부 나가. 손발 맞춰서 버텨 봐!',
-    recipes: ['cheeseburger', 'pizza_t', 'dumpling', 'fries'], time: 240, oi: 17, ot: 100, stars: [50, 120, 280], dirty: true, plates: 5,
+    recipes: ['cheeseburger', 'pizza_t', 'dumpling', 'fries'], time: 240, oi: 17, ot: 110, stars: [40, 105, 175], dirty: true, plates: 5,
     map: [
       '#B#M#P#VX#Y#W##',
       '#.............R',
@@ -801,11 +811,104 @@ const STAGES = [
       'T..3.......4..O',
       'G.............E',
       '###C#C###C#U###'] },
+  // ---------------- 월드 4: 움직이는 주방 (일정 시간마다 노란 줄 조리대가 미끄러져 자리를 바꿈) ----------------
+  { name: '이사하는 주방', gim: 'slide', slide: { every: 40, d: { m: [0, 2] } },
+    boss: '주인이 가구 배치를 자꾸 바꿔! 노란 줄이 그어진 조리대는 40초마다 미끄러져. 위에 둔 물건도 같이 가니까 걱정 마.',
+    recipes: ['soup_t', 'salad'], time: 190, oi: 19, ot: 100, stars: [20, 55, 90], dirty: true, plates: 4,
+    map: [
+      '###C##SS##W####',
+      '#.............R',
+      'T..1.......2..K',
+      '#...mmmmmmm...D',
+      'L.............#',
+      '#...nnnnnnn...#',
+      '#..3.......4..#',
+      'G.............E',
+      '#####C#########'] },
+  { name: '미닫이 벽 식당', gim: 'slide', slide: { every: 35, d: { m: [2, 0], j: [-2, 0] } },
+    boss: '가운데 벽이 미닫이야. 위쪽 벽과 아래쪽 벽이 서로 반대로 움직이니까, 넓어진 쪽을 잘 활용해!',
+    recipes: ['burger', 'fries'], time: 200, oi: 21, ot: 110, stars: [30, 75, 125], dirty: true, plates: 4,
+    map: [
+      '###M##PP##B#W##',
+      '#.....m.n.....R',
+      'L..1..m.n..2..K',
+      '#.....m.n.....D',
+      'C.............#',
+      '#.....k.j.....#',
+      '#..3..k.j..4..Y',
+      'G.....k.j.....E',
+      '####C####U#####'] },
+  { name: '회전 무대 주방', gim: 'slide', slide: { every: 30, d: { m: [0, 2], j: [0, -2] } },
+    boss: '공연장 무대 위에 차린 주방이야! 왼쪽 섬은 내려가고 오른쪽 섬은 올라가. 30초마다 바뀌니까 동선을 계속 바꿔야 해.',
+    recipes: ['cheeseburger', 'fishchips'], time: 220, oi: 20, ot: 120, stars: [35, 80, 135], dirty: true, plates: 5,
+    map: [
+      '#B#M#PP##YY#W##',
+      '#.............R',
+      'Z..1.......2..K',
+      '#..mmmm.kkkk..D',
+      'F.............#',
+      'U..nnnn.jjjj..#',
+      '#..3.......4..C',
+      'G.............E',
+      '###C####C######'] },
+  // ---------------- 보너스 스테이지: 그 월드의 모든 별(★3)을 모으면 열림 ----------------
+  { name: '빙판 회전초밥', bonus: 1, boss: '보너스 스테이지! 얼어붙은 바닥 한가운데에 회전 벨트까지. 미끄러지면서 벨트를 타고 다녀 봐!',
+    recipes: ['sashimi', 'salad', 'soup_t'], time: 200, oi: 17, ot: 100, stars: [25, 60, 105], dirty: true, plates: 4,
+    map: [
+      '###F##SS##W####',
+      '#~~...........R',
+      'L~~1.>>>>v.2..K',
+      '#~~..^...v....D',
+      'T~~..^.#.v..~~#',
+      '#....^<<<<..~~#',
+      '#..3.......4~~C',
+      'G...........~~E',
+      '####C###C######'] },
+  { name: '다리와 순간이동', bonus: 2, gim: 'portal', boss: '보너스 스테이지! 재료는 왼쪽 섬, 조리 도구와 창구는 오른쪽 섬에 있어. 다리가 닫혀도 순간이동 발판은 언제나 열려 있지.',
+    recipes: ['burger', 'soup_t', 'soup_o'], time: 210, oi: 17, ot: 105, stars: [40, 100, 160], dirty: true, plates: 4,
+    map: [
+      '##C#SS#  #P#W##',
+      'M.....#  #....R',
+      'B..1...==...2.K',
+      'L.....#  #....D',
+      'T....a#  #a...#',
+      'O.....#  #....#',
+      '#..3...++...4.#',
+      'G.....E  #....E',
+      '###C###  ##C#G#'] },
+  { name: '쥐들의 만찬', bonus: 3, gim: 'mice', boss: '보너스 스테이지! 피자, 만두, 감자튀김 냄새를 맡고 쥐들이 몰려왔어. 재료를 놓아두지 말고 바로바로 써!',
+    recipes: ['pizza_t', 'dumpling', 'fries'], time: 230, oi: 17, ot: 105, stars: [45, 115, 180], dirty: true, plates: 5,
+    map: [
+      '#h#VV#XX#YY#W##',
+      '#.............R',
+      'N..1.......2..K',
+      '#...##...##...D',
+      'Z...##...##...h',
+      'T.............#',
+      'M..3.......4..O',
+      'G.............E',
+      '###C#C###C#U###'] },
+  { name: '떠다니는 주방', bonus: 4, gim: 'slide', slide: { every: 35, d: { m: [5, 0], j: [-5, 0] } },
+    boss: '마지막 보너스! 주방이 위아래로 갈라졌고 다리는 번갈아 열려. 가운데 한 칸은 늘 건널 수 있어. 조리대까지 움직이니 정신 바짝 차려!',
+    recipes: ['burger', 'soup_t', 'fries'], time: 230, oi: 20, ot: 125, stars: [35, 90, 145], dirty: true, plates: 5,
+    map: [
+      '###SS#PP##W####',
+      'K.............R',
+      '#..1mmm..nnn2.D',
+      '#.............E',
+      '  ==  ...  ++  ',
+      'L.............#',
+      'B..3kkk..jjj4.#',
+      'M.............G',
+      '##C#T#C##U#Y###'] },
 ];
-// 스테이지 번호 표시: 0~5 → 1-1~1-6, 6~ → 2-1~
-const WORLD1 = 6, WORLD_START = [0, 6, 10]; // 각 월드의 첫 스테이지 번호
-function stageWorld(i) { let w = 1; WORLD_START.forEach((f, k) => { if (i >= f) w = k + 1; }); return w; }
-function stageLabel(i) { const w = stageWorld(i); return `${w}-${i - WORLD_START[w - 1] + 1}`; }
+// 스테이지 번호 표시: 0~5 → 1-1~1-6, 6~ → 2-1~ (보너스는 월드-★)
+const WORLD1 = 6, WORLD_START = [0, 6, 10, 14]; // 각 월드의 첫 스테이지 번호
+const NORMAL_N = 17; // 일반 스테이지 수 (그 뒤는 보너스 스테이지; 번호를 뒤에 붙여 기존 저장 데이터와 맞춤)
+function stageWorld(i) { const b = STAGES[i] && STAGES[i].bonus; if (b) return b; let w = 1; WORLD_START.forEach((f, k) => { if (i >= f) w = k + 1; }); return w; }
+function stageLabel(i) { const w = stageWorld(i); return STAGES[i] && STAGES[i].bonus ? w + '-★' : `${w}-${i - WORLD_START[w - 1] + 1}`; }
+function worldStages(w) { return STAGES.map((_, i) => i).filter(i => stageWorld(i) === w && !STAGES[i].bonus); }
+function bonusOf(w) { return STAGES.findIndex(s => s.bonus === w); }
 
 // 튜토리얼 전용 주방 (스테이지 번호 TUT = -1, 별·기록 저장 없음)
 const TUT = -1;
@@ -865,7 +968,18 @@ function saveResult(si, score, stars) {
   s.best[si] = Math.max(s.best[si] || 0, score);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {}
 }
-function unlocked(si) { if (si === 0) return true; return (loadSave().stars[si - 1] || 0) >= 1; }
+function unlocked(si) {
+  if (STAGES[si] && STAGES[si].bonus) { const sv = loadSave(); return worldStages(STAGES[si].bonus).every(i => (sv.stars[i] || 0) >= 3); }
+  if (si === 0) return true; return (loadSave().stars[si - 1] || 0) >= 1;
+}
+// 무한 영업: 별 1개 이상 받은 스테이지에서만 (기록은 eb에 따로 저장, 기존 저장과 섞이지 않음)
+const EN_LIVES = 3;
+function canEndless(si) { return si >= 0 && !!STAGES[si] && (loadSave().stars[si] || 0) >= 1; }
+function endlessBest(si) { const s = loadSave(); return (s.eb && s.eb[si]) || 0; }
+function saveEndless(si, score) {
+  const s = loadSave(); s.eb = s.eb || {}; s.eb[si] = Math.max(s.eb[si] || 0, score);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {}
+}
 
 /* ---------------- 월드 ---------------- */
 let G = null;          // 현재 게임 상태
@@ -878,6 +992,8 @@ function tileTypeOf(ch) {
   if (ch === '=' || ch === '+') return 'bridge';
   if (ch === ' ') return 'void';
   if (ch === 'a' || ch === 'b' || ch === 'c') return 'floor'; // 순간이동 발판
+  if (ch === 'm' || ch === 'j') return 'counter';              // 움직이는 조리대 (처음 자리)
+  if (ch === 'n' || ch === 'k') return 'floor';                // 움직이는 조리대가 옮겨 갈 자리
   if (ch === 'h') return 'hole';                               // 쥐구멍 (벽)
   if (ch === 'C') return 'chop';
   if (ch === 'S' || ch === 'P') return 'stove';
@@ -918,13 +1034,16 @@ function buildStatic(si) {
     tiles.push(t);
   }
   tiles.forEach(t => { if (t.portal) t.pair = tiles.find(u => u !== t && u.portal === t.portal) || null; });
-  return { si, st, W, H, tiles, spawns, hasBridge: tiles.some(t => t.ty === 'bridge') };
+  const slides = []; // [처음 칸, 옮겨 갈 칸, 방향]
+  if (st.slide) tiles.forEach(t => { const d = st.slide.d[t.ch]; if (!d) return; const u = tiles[(t.y + d[1]) * W + t.x + d[0]]; if (u) { t.sl = u; u.sl = t; t.slA = true; slides.push([t, u, d]); } });
+  return { si, st, W, H, tiles, spawns, hasBridge: tiles.some(t => t.ty === 'bridge'), slides, slPh: 0 };
 }
 
-function buildWorld(si, humans, assist) {
+function buildWorld(si, humans, assist, endless) {
   STATIC = buildStatic(si);
   const S = STATIC, st = S.st;
-  const as = !!assist && !st.tut; // 도움 모드 (튜토리얼에서는 끔)
+  const en = !!endless && !st.tut && !st.vs; // 무한 영업
+  const as = !!assist && !st.tut && !en; // 도움 모드 (튜토리얼·무한 영업에서는 끔)
   const tiles = S.tiles.map(t => {
     const d = { item: null, fire: 0, fs: 0, n: 0, prog: 0 };
     if (t.ch === 'S') d.item = newPot();
@@ -945,7 +1064,7 @@ function buildWorld(si, humans, assist) {
   }
   return {
     si, tiles, chefs, floor: [], orders: [], oid: 0, ot: 3,
-    time: st.time * (as ? 1.5 : 1), score: 0, served: 0, failed: 0, bt: 0, as,
+    time: en ? 0 : st.time * (as ? 1.5 : 1), score: 0, served: 0, failed: 0, bt: 0, as, en,
     cb: [1, 1], // 연속 배달 팁 배수 (팀별, 협동은 0번만 씀)
     state: 'count', count: 3.5, ret: [], events: [], evId: 0, clock: 0,
     ctrl: {}, // owner slot -> 조작 중인 셰프 인덱스
@@ -1532,6 +1651,41 @@ function stepGimmick(dt) {
   }
   if (g === 'mice') stepMice(dt);
 }
+// ---- 움직이는 조리대 ----
+const SLIDE_WARN = 3, SLIDE_ANIM = 0.6;
+function hasSlide() { return !!(STATIC && STATIC.slides && STATIC.slides.length); }
+function slidePhase(bt) { return Math.floor(bt / STATIC.st.slide.every) % 2; }
+function slideApply(ph) { STATIC.slides.forEach(([a, b]) => { a.ty = ph ? 'floor' : 'counter'; b.ty = ph ? 'counter' : 'floor'; }); STATIC.slPh = ph; }
+// 화면용: 방금 옮겨 온 조리대의 그림 위치 (칸 단위 오프셋)와 곧 움직인다는 흔들림
+function slideOff(s) {
+  if (!s.sl || !hasSlide() || !G) return null;
+  const e = STATIC.st.slide.every, ph = G.bt % e, p = G.bt >= e ? ph / SLIDE_ANIM : 1;
+  const k = p < 1 ? 1 - (1 - Math.pow(1 - p, 3)) : 0;
+  return { x: (s.sl.x - s.x) * k, y: (s.sl.y - s.y) * k, warn: G.state === 'play' && ph >= e - SLIDE_WARN };
+}
+function nearestWalk(s) {
+  let best = null, bd = 1e9;
+  for (const u of STATIC.tiles) if (walkable(u)) { const d = (u.x - s.x) ** 2 + (u.y - s.y) ** 2; if (d < bd) { bd = d; best = u; } }
+  return best;
+}
+function slideShift(ph) { // 호스트: 물건·불을 같이 옮기고, 그 자리에 있던 셰프와 바닥 물건은 밀어냄
+  const moves = STATIC.slides.map(([a, b, d]) => ph ? [a, b, d] : [b, a, [-d[0], -d[1]]]);
+  const data = moves.map(([f]) => G.tiles[tIdx(f.x, f.y)]);
+  moves.forEach(([f]) => { G.tiles[tIdx(f.x, f.y)] = { item: null, fire: 0, fs: 0, n: 0, prog: 0 }; });
+  moves.forEach(([, t], i) => { G.tiles[tIdx(t.x, t.y)] = data[i]; });
+  slideApply(ph);
+  const push = o => {
+    const s = sTile(Math.floor(o.x / T), Math.floor(o.y / T));
+    if (!s || walkable(s) || isVoid(s)) return false;
+    const mv = moves.find(m => m[1] === s), d = mv ? mv[2] : [0, 1], n = [Math.sign(d[0]), Math.sign(d[1])];
+    for (let k = 1; k <= 4; k++) { const u = sTile(s.x + n[0] * k, s.y + n[1] * k); if (!u || solid(u.x, u.y) && !walkable(u)) break; if (walkable(u)) { o.x = (u.x + .5) * T; o.y = (u.y + .5) * T; return true; } }
+    const u = nearestWalk(s); if (u) { o.x = (u.x + .5) * T; o.y = (u.y + .5) * T; }
+    return true;
+  };
+  G.chefs.forEach(c => { c.work = null; if (c.fall > 0) return; if (push(c)) { c.vx = c.vy = 0; } });
+  G.floor.forEach(f => push(f));
+  ev('slide');
+}
 // 순간이동: 발판 칸에 들어서면 짝 발판으로. 발판을 벗어나야 다시 작동
 function portalCheck(o, isChef) {
   const s = sTile(Math.floor(o.x / T), Math.floor(o.y / T));
@@ -1712,7 +1866,7 @@ function teamOrders(tm) { return tm < 0 || !G.vs ? G.orders : G.orders.filter(o 
 function newOrder() {
   const rs = STATIC.st.recipes;
   const r = rs[Math.floor(Math.random() * rs.length)];
-  const ot = STATIC.st.ot * (G.as ? 1.5 : 1); // 도움 모드: 손님이 1.5배 오래 기다림
+  const ot = STATIC.st.ot * (G.as ? 1.5 : 1) * (G.en ? Math.max(0.75, 1 - G.time / 600) : 1); // 도움 모드: 1.5배 오래 기다림 · 무한 영업: 점점 짧아짐
   if (G.vs) { for (const tm of [0, 1]) if (teamOrders(tm).length < 5) G.orders.push({ id: ++G.oid, r, t: ot, max: ot, tm }); return; }
   G.orders.push({ id: ++G.oid, r, t: ot, max: ot });
 }
@@ -1731,7 +1885,7 @@ function stepOrders(dt) {
   G.ot -= dt;
   if (G.ot <= 0) {
     if (G.vs ? teamOrders(0).length < 5 || teamOrders(1).length < 5 : G.orders.length < 5) newOrder();
-    G.ot = STATIC.st.oi;
+    G.ot = STATIC.st.oi * (G.en ? Math.max(0.45, 1 - G.time / 300) : 1);
   }
   if ((G.vs ? !teamOrders(0).length && !teamOrders(1).length : G.orders.length === 0) && G.ot > 2) G.ot = 2;
   stepReturns(dt);
@@ -1773,20 +1927,26 @@ function step(dt, inputs) {
     return;
   }
   if (G.state !== 'play') return;
-  if (!STATIC.st.tut) G.time -= dt;
+  if (G.en) G.time += dt; else if (!STATIC.st.tut) G.time -= dt;
   const ph0 = Math.floor(G.bt / BR_PERIOD);
   G.bt += dt;
   if (Math.floor(G.bt / BR_PERIOD) !== ph0 && STATIC.hasBridge) ev('bridge');
   if (STATIC.hasBridge && (G.bt - dt) % BR_PERIOD < BR_PERIOD - 2 && G.bt % BR_PERIOD >= BR_PERIOD - 2) ev('bridgewarn');
+  if (hasSlide()) {
+    const e = STATIC.st.slide.every;
+    if ((G.bt - dt) % e < e - SLIDE_WARN && G.bt % e >= e - SLIDE_WARN) ev('slidewarn');
+    const ph = slidePhase(G.bt); if (ph !== STATIC.slPh) slideShift(ph);
+  }
   stepGimmick(dt);
   stepOrders(dt);
   G.chefs.forEach(c => stepChef(c, inputs[c.i] || {}, dt));
   separateChefs();
   stepCooking(dt);
   stepFloor(dt);
-  if (G.time <= 0) {
-    G.time = 0; G.state = 'end';
-    G.stars = STATIC.st.stars.filter(s => G.score >= s).length;
+  if (G.en ? G.failed >= EN_LIVES : G.time <= 0) {
+    if (!G.en) G.time = 0;
+    G.state = 'end';
+    G.stars = G.en ? 0 : STATIC.st.stars.filter(s => G.score >= s).length;
     ev('end');
   }
 }
@@ -2037,7 +2197,7 @@ function hostMsg(L, m) {
       delete NET.remoteIn[sl]; delete NET.lastC[sl];
       G.chefs.forEach(c => { if (c.owner === sl) c.off = false; });
       L.send({ t: 'welcome', slot: sl, rj: 1 });
-      L.send({ t: 'start', si: G.si, humans: NET.humans, ev: G.evId || 0, as: G.as });
+      L.send({ t: 'start', si: G.si, humans: NET.humans, ev: G.evId || 0, as: G.as, en: G.en });
       ev('msg', { slot: -1, text: old.name + ' 님이 다시 들어왔어요' }); sfx('join');
       broadcastLobby();
       return;
@@ -2074,7 +2234,7 @@ function hostDrop(L) {
 }
 function broadcast(o) { NET.links.forEach(L => { if (L.slot >= 0) L.send(o); }); }
 function broadcastLobby() {
-  broadcast({ t: 'lobby', players: NET.lobby, stage: NET.vs ? NET.vsSel : NET.stageSel, vs: !!NET.vs, as: ASSIST.on });
+  broadcast({ t: 'lobby', players: NET.lobby, stage: NET.vs ? NET.vsSel : NET.stageSel, vs: !!NET.vs, as: ASSIST.on, en: !NET.vs && !!NET.en });
   if (!NET.inGame) renderLobby();
 }
 async function hostManualInvite() {
@@ -2169,12 +2329,12 @@ function guestMsg(m) {
     case 'welcome': NET.mySlot = m.slot; if (!m.rj) showLobby(); break;
     case 'reject': leaveToTitle(m.why); break;
     case 'lobby':
-      NET.lobby = m.players; NET.stageSel = m.stage; NET.vs = !!m.vs; NET.as = !!m.as;
+      NET.lobby = m.players; NET.stageSel = m.stage; NET.vs = !!m.vs; NET.as = !!m.as; NET.en = !!m.en;
       if (!NET.inGame || m.back) { if (m.back) { NET.inGame = false; G = null; } if (cuOpen() && !m.back) renderLobby(); else showLobby(); }
       break;
     case 'start':
       NET.inGame = true;
-      G = buildWorld(m.si, m.humans, m.as);
+      G = buildWorld(m.si, m.humans, m.as, m.en);
       G.lastEv = m.ev || 0; predReset(); // 다시 들어온 경우 지난 효과음은 건너뜀
       hideScreens(); showGameUI(true); wipeIn();
       break;
@@ -2193,11 +2353,12 @@ function makeSnap() {
     tl, f: G.floor.map(f => [Math.round(f.x), Math.round(f.y), Math.round(f.z), f.it]),
     ev: G.events.filter(e => G.clock - e.at < 1),
     mi: G.mice.map(m => [Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.it, m.st === 'flee' ? 1 : 0]),
-    gs: G.stat, vs: G.vs || null, cb: G.cb, as: G.as ? 1 : 0,
+    gs: G.stat, vs: G.vs || null, cb: G.cb, as: G.as ? 1 : 0, en: G.en ? 1 : 0,
   };
 }
 function applySnap(m) {
-  G.state = m.st; G.count = m.cnt; G.time = m.tm; G.score = m.sc; G.served = m.sv; G.failed = m.fl; G.stars = m.stars; G.bt = m.bt;
+  G.state = m.st; G.count = m.cnt; G.time = m.tm; G.score = m.sc; G.served = m.sv; G.failed = m.fl; G.stars = m.stars; G.bt = m.bt; G.en = !!m.en;
+  if (hasSlide()) { const ph = slidePhase(G.bt); if (ph !== STATIC.slPh) slideApply(ph); }
   G.orders = m.o.map(a => ({ id: a[0], r: a[1], t: a[2], max: a[3], tm: a[4] }));
   if (Array.isArray(m.ct)) m.ct.forEach((v, k) => { if (v >= 0) G.ctrl[k] = v; });
   const nowS = performance.now() / 1000;
@@ -2314,11 +2475,19 @@ function setupTouch() {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
+  const eb = $('emoBtn'), el = $('emoList');
+  eb.addEventListener('pointerdown', e => { e.preventDefault(); const open = el.classList.toggle('hidden'); eb.classList.toggle('on', !open); });
+  eb.addEventListener('contextmenu', e => e.preventDefault());
+  el.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => {
+    e.preventDefault(); LI.emk = +b.dataset.e; LI.em++; sendInputNow();
+    el.classList.add('hidden'); eb.classList.remove('on');
+  }));
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touchMode) { touchMode = true; updateTouchUI(); } }, true);
 }
 function updateTouchUI() {
   const show = touchMode && G && !anyScreenOpen();
   $('touch').classList.toggle('hidden', !show);
+  if (!show) { $('emoList').classList.add('hidden'); $('emoBtn').classList.remove('on'); }
   const multiChef = G && G.chefs.filter(c => c.owner === NET.mySlot).length > 1;
   document.querySelector('#btns [data-b=sw]').style.visibility = multiChef ? 'visible' : 'hidden';
 }
@@ -2451,6 +2620,8 @@ function sfx(k) {
     case 'squeak': tone(2600, .08, 'square', .03, 1800); break;
     case 'stolen': tone(1800, .1, 'square', .03, 900); break;
     case 'bridgewarn': tone(520, .09, 'triangle', .05); setTimeout(() => tone(390, .14, 'triangle', .05), 120); break;
+    case 'slidewarn': for (let i = 0; i < 3; i++) setTimeout(() => tone(330, .08, 'square', .035), i * 160); break;
+    case 'slide': tone(110, .5, 'sawtooth', .05, 70); break;
   }
 }
 /* ---------------- 배경 음악 (WebAudio로 직접 연주하는 자작곡) ---------------- */
@@ -2596,6 +2767,7 @@ function playEvent(e) {
   if (e.type === 'powerwarn') toast('전등이 깜빡여요… 곧 정전!');
   if (e.type === 'poweron') toast('불이 다시 들어왔어요!');
   if (e.type === 'windwarn') toast(e.dir > 0 ? '돌풍 주의! 바람이 → 쪽으로 불어요' : '돌풍 주의! 바람이 ← 쪽으로 불어요');
+  if (e.type === 'slidewarn') toast('주방이 곧 움직여요! 노란 줄 조리대 옆을 비켜 주세요');
   if (e.type === 'stolen') toast('쥐가 ' + (ING[e.t] ? ING[e.t].name : '재료') + '를 훔쳐 가요! 쫓아가세요');
   if (e.type === 'end') { setTimeout(showResult, 900); }
   sfx(e.type);
@@ -3078,12 +3250,25 @@ function render(now) {
   ctx.setTransform(DPR * sc, 0, 0, DPR * sc, DPR * ox, DPR * oy);
   TUT_PROJ = (tx, ty) => [ox + (tx + .5) * T * sc, oy + ((ty + .5) * T * YS - CH - 14) * sc];
   // 바닥
-  for (const s of S.tiles) if (walkable(s) || s.ty === 'bridge' || s.ty === 'floor') drawFloor(ctx, s, now);
+  for (const s of S.tiles) if (walkable(s) || s.ty === 'bridge' || s.ty === 'floor' || s.sl) drawFloor(ctx, s, now);
+  for (const s of S.tiles) if (s.sl && walkable(s)) { // 조리대가 옮겨 올 수 있는 칸: 노란 점선
+    const so = slideOff(s); ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 2.5;
+    ctx.strokeStyle = so && so.warn && Math.sin(now * 18) > 0 ? '#ff6b00' : 'rgba(242,183,5,.85)';
+    ctx.strokeRect(s.x * T + 4, s.y * T * YS + 3, T - 8, T * YS - 6); ctx.restore();
+  }
   // 정렬된 그리기 목록
   const me = myCtrlChef();
   const ft = me && me.fall <= 0 && G.state === 'play' ? frontTile(me) : null;
   const list = [];
-  for (const s of S.tiles) if (interactive(s)) list.push({ k: (s.y + 1) * T - 0.5, f: () => drawBlock(ctx, s, dTile(s.x, s.y), now, ft === s ? '#fff' : null) });
+  for (const s of S.tiles) if (interactive(s)) list.push({ k: (s.y + 1) * T - 0.5, f: () => {
+    const so = slideOff(s);
+    if (!so) { drawBlock(ctx, s, dTile(s.x, s.y), now, ft === s ? '#fff' : null); return; }
+    ctx.save(); ctx.translate(so.x * T + (so.warn ? Math.sin(now * 40) * 1.5 : 0), so.y * T * YS);
+    drawBlock(ctx, s, dTile(s.x, s.y), now, ft === s ? '#fff' : null);
+    const x = s.x * T, top = s.y * T * YS - CH; // 노란·검은 줄 표시
+    for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? '#2b1d14' : '#f2b705'; ctx.fillRect(x + k * T / 4, top + T * YS + CH - 6, T / 4, 6); }
+    ctx.restore();
+  } });
   for (const f of G.floor) list.push({ k: f.y, f: () => { ell(ctx, f.x, f.y * YS, 10, 4, 'rgba(0,0,0,.2)'); drawItem(ctx, f.it, f.x, f.y * YS - f.z - 4, 0.9); } });
   for (const ch of G.chefs) {
     if (NET.mode === 'guest') { // 부드럽게 보간
@@ -3380,9 +3565,9 @@ function drawHUD(now) {
   });
   for (const k in TFADE) if (!nowIds.has(+k)) delete TFADE[k];
   // 시간 / 점수
-  const tm = Math.max(0, Math.ceil(G.time));
+  const tm = G.en ? Math.floor(G.time) : Math.max(0, Math.ceil(G.time));
   const ts = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');
-  const hurry = tm <= 30;
+  const hurry = G.en ? G.failed >= EN_LIVES - 1 && G.state === 'play' : tm <= 30;
   const pulse = hurry ? 1 + Math.max(0, Math.sin(now * 8)) * 0.08 : 1;
   const tx = touchMode ? VW - 140 : 12, ty = touchMode ? 50 : VH - 62; // 시간·점수 판 오른쪽 끝을 맞춤 (터치 모드)
   const sx = VW - 162, sy = touchMode ? 102 : VH - 62;
@@ -3392,6 +3577,12 @@ function drawHUD(now) {
   clockIcon(c, tx + 24, ty + 23, 13, hurry ? '#e03131' : '#2b1d14');
   stext(c, ts, tx + 80, ty + 33, 27, '#fff');
   c.restore();
+  if (G.en) { // 무한 영업: 남은 기회 (주문을 놓칠 때마다 하나씩 꺼짐)
+    const lx = touchMode ? tx - 122 : tx + 136;
+    hud(c, lx, ty, 114, 46, 14, hurry);
+    c.font = F(11); c.textAlign = 'center'; c.fillStyle = 'rgba(255,243,220,.8)'; c.fillText('남은 기회', lx + 57, ty + 15);
+    for (let k = 0; k < EN_LIVES; k++) { c.font = F(19); c.fillStyle = k < EN_LIVES - G.failed ? '#ff6b6b' : 'rgba(255,255,255,.22)'; c.fillText('♥', lx + 31 + k * 26, ty + 38); }
+  }
   }
   if (G.vs) drawVsScore(now);
   else {
@@ -3406,10 +3597,10 @@ function drawHUD(now) {
     const bx = G.vs ? VW / 2 + 160 : sx - w - 8, by = G.vs ? (touchMode ? 104 : VH - 58) : sy + 4;
     hud(c, bx, by, w, 40, 12);
     c.textAlign = 'center';
-    c.font = F(15); c.fillStyle = m >= 4 ? '#ff922b' : m >= 2 ? '#ffd04a' : '#fff3dc'; c.fillText(t, bx + w / 2, by + 19);
+    c.font = F(15); c.fillStyle = m >= 3 ? '#ff922b' : m >= 2 ? '#ffd04a' : '#fff3dc'; c.fillText(t, bx + w / 2, by + 19);
     c.font = FB(11); c.fillStyle = 'rgba(255,243,220,.75)'; c.fillText(sub, bx + w / 2, by + 34);
   }
-  if (!STATIC.st.tut && !G.vs) { // 별 진행도: 다음 별까지 남은 점수
+  if (!STATIC.st.tut && !G.vs && !G.en) { // 별 진행도: 다음 별까지 남은 점수
     const ss = STATIC.st.stars, got = ss.filter(v => G.score >= v).length;
     const t = got >= 3 ? '★★★ 달성!' : `${'★'.repeat(got)}${'☆'.repeat(3 - got)} 다음 별까지 ${ss[got] - G.score}`;
     c.font = F(13); const w = c.measureText(t).width + 22;
@@ -3677,9 +3868,9 @@ function embedNote() {
 }
 function showGameUI(on) { $('escbtn').classList.toggle('hidden', !on); updateTouchUI(); }
 function myName() { return ($('nameInput').value.trim() || '셰프').slice(0, 8); }
-function firstPlayable() { let i = 0; while (i + 1 < STAGES.length && unlocked(i + 1)) i++; return i; }
+function firstPlayable() { let i = 0; while (i + 1 < NORMAL_N && unlocked(i + 1)) i++; return i; }
 
-let soloSel = 0;
+let soloSel = 0, SOLO_EN = false; // 혼자 하기: 무한 영업 선택
 const VIEW_WORLD = {}; // 화면별로 보고 있는 월드 탭
 function stageCards(el, sel, onPick, lockByHost) {
   const save = loadSave();
@@ -3700,13 +3891,19 @@ function stageCards(el, sel, onPick, lockByHost) {
     tabs.appendChild(b);
   });
   el.appendChild(tabs);
+  const en = el.id === 'soloStages' ? SOLO_EN : !!NET.en;
   STAGES.forEach((st, i) => {
     if (stageWorld(i) !== w) return;
     const d = document.createElement('div');
-    const un = unlocked(i);
-    d.className = 'stage' + (i === sel ? ' sel' : '') + (un ? '' : ' locked');
+    const un = unlocked(i) && (!en || canEndless(i));
+    d.className = 'stage' + (st.bonus ? ' bonus' : '') + (i === sel ? ' sel' : '') + (un ? '' : ' locked');
     const s = save.stars[i] || 0;
-    d.innerHTML = `<div class="num">${stageLabel(i)}</div><div>${st.name}</div><div class="st">${'★'.repeat(s)}<span style="color:#d6cdbd">${'★'.repeat(3 - s)}</span></div><div class="sub">${un ? '최고 ' + (save.best[i] || 0) + '점' : (WORLD_START.includes(i) ? '🔒 ' + stageLabel(i - 1) + ' 별 1개' : '🔒 이전 스테이지 별 1개')}</div>`;
+    let sub;
+    if (en) sub = un ? '♾️ 최고 ' + ((save.eb && save.eb[i]) || 0) + '점' : unlocked(i) ? '🔒 별 1개 받으면 열림' : '🔒 아직 잠김';
+    else if (un) sub = '최고 ' + (save.best[i] || 0) + '점';
+    else if (st.bonus) { const ws = worldStages(st.bonus); sub = `🔒 월드 ${st.bonus} 별 모두 (${ws.reduce((a, k) => a + (save.stars[k] || 0), 0)}/${ws.length * 3})`; }
+    else sub = WORLD_START.includes(i) ? '🔒 ' + stageLabel(i - 1) + ' 별 1개' : '🔒 이전 스테이지 별 1개';
+    d.innerHTML = `<div class="num">${stageLabel(i)}</div><div>${st.name}</div><div class="st">${'★'.repeat(s)}<span style="color:#d6cdbd">${'★'.repeat(3 - s)}</span></div><div class="sub">${sub}</div>`;
     if (un && onPick) d.onclick = () => onPick(i);
     el.appendChild(d);
   });
@@ -3717,7 +3914,11 @@ function renderSoloStages() {
   $('bTut').classList.toggle('pulse', fresh);
   $('bTut').textContent = tutDone() ? '🎓 튜토리얼 다시 보기' : '🎓 튜토리얼 — 처음이라면 여기부터!';
   $('bTut').className = 'btn' + (fresh ? ' pulse' : ' sec');
-  lbFill($('lbSolo'), soloSel);
+  document.querySelectorAll('#soloModeTabs .wtab').forEach(b => b.classList.toggle('on', +b.dataset.en === (SOLO_EN ? 1 : 0)));
+  const ok = !SOLO_EN || canEndless(soloSel);
+  $('bSoloStart').disabled = !ok;
+  $('bSoloStart').textContent = SOLO_EN ? (ok ? '♾️ 무한 영업 시작! (주문 3번 놓치면 끝)' : '별 1개 이상 받은 스테이지를 골라 주세요') : '시작!';
+  if (SOLO_EN) $('lbSolo').classList.add('hidden'); else lbFill($('lbSolo'), soloSel);
 }
 
 function vsCards(el) {
@@ -3752,16 +3953,18 @@ function renderLobby() {
     pl.appendChild(d);
   }
   if (host) {
-    document.querySelectorAll('#modeTabs .wtab').forEach(b => b.classList.toggle('on', +b.dataset.mode === (NET.vs ? 1 : 0)));
-    $('hostStagesLbl').textContent = NET.vs ? '대전 맵 — 대기실 순서대로 빨강·파랑 팀이 나뉘어요' : '스테이지 (호스트가 선택)';
+    document.querySelectorAll('#modeTabs .wtab').forEach(b => b.classList.toggle('on', +b.dataset.mode === (NET.vs ? 1 : NET.en ? 2 : 0)));
+    $('hostStagesLbl').textContent = NET.vs ? '대전 맵 — 대기실 순서대로 빨강·파랑 팀이 나뉘어요' : NET.en ? '무한 영업 — 별 1개 이상 받은 스테이지, 주문 3번 놓치면 끝' : '스테이지 (호스트가 선택)';
     if (NET.vs) vsCards($('hostStages'));
     else stageCards($('hostStages'), NET.stageSel, i => { NET.stageSel = i; broadcastLobby(); });
-    if (NET.vs) $('lbHost').classList.add('hidden'); else lbFill($('lbHost'), NET.stageSel);
+    if (NET.vs || NET.en) $('lbHost').classList.add('hidden'); else lbFill($('lbHost'), NET.stageSel);
+    $('bAssistL').classList.toggle('hidden', !!NET.en);
     const n = NET.lobby.length;
-    $('bHostStart').textContent = NET.vs ? (n < 2 ? '대전은 2명 이상 필요해요' : `대전 시작! (${n}명${n === 3 ? ' — 2대1' : ''})`) : n === 1 ? '시작! (혼자 — 셰프 2명 교대)' : `시작! (${n}명)`;
-    $('bHostStart').disabled = NET.vs && n < 2;
+    const enOk = !NET.en || canEndless(NET.stageSel);
+    $('bHostStart').textContent = NET.vs ? (n < 2 ? '대전은 2명 이상 필요해요' : `대전 시작! (${n}명${n === 3 ? ' — 2대1' : ''})`) : !enOk ? '별 1개 이상 받은 스테이지를 골라 주세요' : (NET.en ? '♾️ 무한 영업 ' : '') + (n === 1 ? '시작! (혼자 — 셰프 2명 교대)' : `시작! (${n}명)`);
+    $('bHostStart').disabled = NET.vs ? n < 2 : !enOk;
   } else {
-    $('guestStageName').textContent = (NET.vs ? '대전 모드: ' : '선택된 스테이지: ') + stageName(NET.stageSel) + (NET.as ? ' · 🛟 도움 모드' : '');
+    $('guestStageName').textContent = (NET.vs ? '대전 모드: ' : NET.en ? '♾️ 무한 영업: ' : '선택된 스테이지: ') + stageName(NET.stageSel) + (NET.as && !NET.en ? ' · 🛟 도움 모드' : '');
   }
 }
 /* ---------------- 셰프 꾸미기 화면 ---------------- */
@@ -3812,23 +4015,25 @@ function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp
 
 function startSolo(si) {
   NET.mode = 'solo'; NET.mySlot = 0; NET.lastC = {}; NET.remoteIn = {};
-  G = buildWorld(si, [{ slot: 0, name: myName(), looks: MY_LOOKS }], ASSIST.on);
+  G = buildWorld(si, [{ slot: 0, name: myName(), looks: MY_LOOKS }], ASSIST.on, SOLO_EN && canEndless(si));
   hideScreens(); showGameUI(true); wipeIn(); audio();
 }
 function hostStartGame() {
   const si = NET.vs ? NET.vsSel : NET.stageSel;
-  if (NET.vs ? NET.lobby.length < 2 : !unlocked(si)) return;
+  if (NET.vs ? NET.lobby.length < 2 : !unlocked(si) || NET.en && !canEndless(si)) return;
   NET.inGame = true; NET.lastC = {}; NET.goneP = {};
   const humans = NET.lobby.map(p => ({ slot: p.slot, name: p.name, look: cleanLook(p.look, p.slot) }));
   NET.humans = humans;
-  G = buildWorld(si, humans, ASSIST.on);
-  broadcast({ t: 'start', si, humans, as: G.as });
+  G = buildWorld(si, humans, ASSIST.on, !NET.vs && NET.en);
+  broadcast({ t: 'start', si, humans, as: G.as, en: G.en });
   hideScreens(); showGameUI(true); wipeIn(); audio();
 }
 function showResult() {
   if (!G || G.state !== 'end') return;
   const st = STATIC.st, stars = G.stars || 0;
   if (st.tut) { showTutResult(); return; }
+  if (G.en) { showEndlessResult(); return; }
+  const wb = !st.vs && !st.bonus ? bonusOf(stageWorld(G.si)) : -1, bonusWas = wb >= 0 && unlocked(wb);
   if (NET.mode !== 'guest' && !st.vs) saveResult(G.si, G.score, stars);
   const newAch = grantAch(gameAchIds().concat(saveAchIds()));
   $('resTitle').textContent = '영업 종료! — ' + st.name;
@@ -3838,11 +4043,14 @@ function showResult() {
     (`<br>${stars === 0 ? '사장님: “음… 내일 다시 출근하게.”' : stars === 3 ? '사장님: “자네, 덜 익은 줄 알았는데 완벽하구먼!”' : '사장님: “나쁘지 않아. 나쁘지 않아…”'}`);
   if (st.vs) showVsResult();
   if (G.as) $('resDetail').innerHTML += '<br>🛟 도움 모드 (시간 1.5배 · 불 안 남)';
+  const bonusNew = wb >= 0 && NET.mode !== 'guest' && !bonusWas && unlocked(wb);
+  if (bonusNew) $('resDetail').innerHTML += `<div class="achnew">⭐ 월드 ${stageWorld(G.si)}의 별을 모두 모았어요! 보너스 스테이지 ‘${STAGES[wb].name}’ 열림</div>`;
   $('resDetail').innerHTML += achNote(newAch);
   const b = $('resBtns'); b.innerHTML = '';
   const add = (t, fn, sec) => { const e = document.createElement('button'); e.className = 'btn' + (sec ? ' sec' : ''); e.textContent = t; e.onclick = fn; b.appendChild(e); };
   if (NET.mode === 'solo') {
-    if (G.si + 1 < STAGES.length && unlocked(G.si + 1)) add('다음 스테이지', () => startSolo(G.si + 1));
+    if (bonusNew) add('⭐ 보너스 스테이지!', () => startSolo(wb));
+    if (!st.bonus && G.si + 1 < NORMAL_N && unlocked(G.si + 1)) add('다음 스테이지', () => startSolo(G.si + 1), bonusNew);
     add('다시 하기', () => startSolo(G.si), true);
     add('스테이지 선택', () => { G = null; soloSel = firstPlayable(); renderSoloStages(); show('stages'); showGameUI(false); }, true);
   } else if (NET.mode === 'host') {
@@ -3859,6 +4067,32 @@ function showResult() {
     if (!G.as) lbSave(G.si, G.score, stars, NET.mode === 'solo' ? [myName()] : names.map(x => String(x.n || '셰프').slice(0, 8)));
   }
   show('result'); showGameUI(false); lbRender();
+}
+function fmtTime(t) { t = Math.floor(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function showEndlessResult() {
+  const st = STATIC.st, best0 = endlessBest(G.si), mine = NET.mode !== 'guest';
+  if (mine) saveEndless(G.si, G.score);
+  const newAch = grantAch(gameAchIds().concat(saveAchIds()));
+  $('resTitle').textContent = '무한 영업 끝! — ' + st.name;
+  $('resStars').innerHTML = '<span class="on">♾️</span>';
+  $('resScore').textContent = G.score + '점';
+  $('resDetail').innerHTML = `버틴 시간 ${fmtTime(G.time)} · 배달 ${G.served}건 · 놓친 주문 ${G.failed}건` +
+    (mine ? (G.score > best0 ? '<br>🎉 이 스테이지 무한 영업 최고 기록!' : `<br>최고 기록 ${best0}점`) : '') +
+    '<br>사장님: “' + (G.served >= 20 ? '자네 없이는 가게가 안 돌아가!' : G.served >= 8 ? '꽤 오래 버텼군!' : '손님이 너무 몰렸나?') + '”' + achNote(newAch);
+  const b = $('resBtns'); b.innerHTML = '';
+  const add = (t, fn, sec) => { const e = document.createElement('button'); e.className = 'btn' + (sec ? ' sec' : ''); e.textContent = t; e.onclick = fn; b.appendChild(e); };
+  if (NET.mode === 'solo') {
+    add('다시 하기', () => startSolo(G.si));
+    add('스테이지 선택', () => { G = null; renderSoloStages(); show('stages'); showGameUI(false); }, true);
+  } else if (NET.mode === 'host') {
+    add('다시 하기', () => hostStartGame());
+    add('대기실로', () => hostBackToLobby(), true);
+  } else {
+    const d = document.createElement('div'); d.className = 'muted'; d.textContent = '호스트가 다음 판을 고르는 중…'; b.appendChild(d);
+    add('방 나가기', () => leaveToTitle(), true);
+  }
+  LB.lastRes = null; $('lbRes').classList.add('hidden');
+  show('result'); showGameUI(false);
 }
 // 결과 화면에 새로 달성한 도전 과제와 해금된 꾸미기를 알림
 function achNote(ids) {
@@ -3937,6 +4171,7 @@ function setupUI() {
   $('nameInput').addEventListener('change', () => { try { localStorage.setItem(NAME_KEY, myName()); } catch (e) {} });
   $('bSolo').onclick = () => { audio(); soloSel = firstPlayable(); delete VIEW_WORLD.soloStages; renderSoloStages(); show('stages'); };
   $('bSoloStart').onclick = () => startSolo(soloSel);
+  document.querySelectorAll('#soloModeTabs .wtab').forEach(b => b.onclick = () => { SOLO_EN = b.dataset.en === '1'; if (SOLO_EN && !canEndless(soloSel)) { const k = STAGES.findIndex((_, i) => canEndless(i)); if (k >= 0) { soloSel = k; VIEW_WORLD.soloStages = stageWorld(k); } } renderSoloStages(); });
   $('bTut').onclick = () => startSolo(TUT);
   $('bTutHelp').onclick = () => { audio(); startSolo(TUT); };
   $('bHost').onclick = () => { audio(); withNet(hostStart); };
@@ -3958,7 +4193,7 @@ function setupUI() {
   $('gfxSel').onchange = () => { if (typeof applyGfx === 'function') applyGfx($('gfxSel').value); };
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(b.dataset.back));
   $('bHostStart').onclick = hostStartGame;
-  document.querySelectorAll('#modeTabs .wtab').forEach(b => b.onclick = () => { NET.vs = b.dataset.mode === '1'; broadcastLobby(); });
+  document.querySelectorAll('#modeTabs .wtab').forEach(b => b.onclick = () => { NET.vs = b.dataset.mode === '1'; NET.en = b.dataset.mode === '2'; if (NET.en && !canEndless(NET.stageSel)) { const k = STAGES.findIndex((_, i) => canEndless(i)); if (k >= 0) { NET.stageSel = k; VIEW_WORLD.hostStages = stageWorld(k); } } broadcastLobby(); });
   $('bMhInvite').onclick = hostManualInvite;
   $('bMhConnect').onclick = hostManualConnect;
   $('bLobbyLeave').onclick = () => leaveToTitle();
@@ -3993,7 +4228,7 @@ function loop(t) {
   if (G && NET.mode === 'guest' && (performance.now() - lastInSend > 33 || LI.mx + ',' + LI.my !== lastSentMv)) sendInputNow();
   guestPredict(el); guestInterp();
   musicSet(!G ? 'title' : G.state === 'end' ? null : 'game');
-  MUS.tempo = G && G.state === 'play' && G.time <= 30 ? 1.15 : 1;
+  MUS.tempo = G && G.state === 'play' && (G.en ? G.failed >= EN_LIVES - 1 : G.time <= 30) ? 1.15 : 1;
   render(now);
   if (cuOpen()) {
     const ok = typeof previewChef === 'function' && previewChef($('cuCanvas'), MY_LOOKS[CU.idx], cuColor(), now);
@@ -4551,6 +4786,15 @@ const THEMES = [
   { bg: '#f4c7a1', ground: 'grass', decor: 'flowers', wall: true, floorA: '#f6e6d2', floorB: '#e6cfb2' },
   { bg: '#c3e6cb', ground: 'grass', decor: 'trees', wall: true, floorA: '#eef5e9', floorB: '#d9e6cf' },
   { bg: '#a5d8ff', ground: 'grass', decor: 'lamps', wall: true, floorA: '#f1f3f5', floorB: '#dee2e6' },
+  // 월드 4: 움직이는 주방
+  { bg: '#ffe8a3', ground: 'asphalt', decor: 'cones', wall: true, floorA: '#f7efe0', floorB: '#e6d8bf' },
+  { bg: '#b7c7dd', ground: 'metal', decor: 'pipes', wall: true, floorA: '#e6ebf2', floorB: '#ccd5e1' },
+  { bg: '#3b2f5c', ground: 'metal', decor: 'lamps', wall: true, floorA: '#f2ecfb', floorB: '#dcd2f0' },
+  // 보너스 스테이지
+  { bg: '#cde9f7', ground: 'snow', decor: 'snowtrees', wall: false, floorA: '#e3f6ff', floorB: '#cdeefc' },
+  { bg: '#7fc8f8', ground: 'water', decor: 'rocks', wall: false, floorA: '#f1e4c9', floorB: '#e0cca6' },
+  { bg: '#4a3b2a', ground: 'grass', decor: 'lamps', wall: true, floorA: '#f4e7d0', floorB: '#e2cfae' },
+  { bg: '#6fc3f0', ground: 'water', decor: 'rocks', wall: false, floorA: '#fbf1dc', floorB: '#ecdcbc' },
 ];
 const PORTAL3 = { a: '#4dd4ff', b: '#ff7ad9', c: '#8ce99a' };
 
@@ -4632,7 +4876,7 @@ function build3D() {
   if (th.wall) buildWall(scene, W);
   // 움직이는 부분(칼·다리·물건 받침·물 위 튜브·출렁이는 바닥)만 빼고 합치기
   const skip = new Set([R3.ground, ...(R3.bobbers || [])]);
-  R3.tileObj.forEach(o => { if (!o) return; for (const k of ['knife', 'bridge', 'anchor', 'burner', 'portal']) if (o[k]) skip.add(o[k]); });
+  R3.tileObj.forEach(o => { if (!o) return; if (o.mv) skip.add(o.g); for (const k of ['knife', 'bridge', 'anchor', 'burner', 'portal']) if (o[k]) skip.add(o[k]); });
   R3.mergeInfo = mergeStatic(scene, skip, R3.mergedGeos);
   buildChefs(scene);
   R3.floorGrp = grp(scene); R3.floorSlots = [];
@@ -4765,6 +5009,12 @@ function buildTiles(scene, th) {
     R3.tileObj[tIdx(s.x, s.y)] = o;
     const g = o.g;
     if (s.ty === 'void') continue;
+    if (s.sl) { // 움직이는 조리대 칸: 두 칸 모두 바닥 + 노란 테두리 (조리대는 아래에서 따로 만듦)
+      const m = new THREE.Mesh(geo('box'), (s.x + s.y) % 2 ? fA : fB); m.scale.set(1, 0.3, 1); m.position.y = -0.15; m.receiveShadow = true; g.add(m);
+      const ym = mat('#f2b705', { roughness: 0.6 });
+      for (const [w, d, x, z] of [[0.86, 0.06, 0, -0.43], [0.86, 0.06, 0, 0.43], [0.06, 0.86, -0.43, 0], [0.06, 0.86, 0.43, 0]]) M('box', ym, w, 0.012, d, x, 0.006, z, g, false);
+      continue;
+    }
     if (s.ty === 'floor' || s.ty === 'ice' || s.ty === 'conv') {
       const m = new THREE.Mesh(geo('box'), s.ty === 'ice' ? iceM : (s.x + s.y) % 2 ? fA : fB);
       m.scale.set(1, 0.3, 1); m.position.y = -0.15; m.receiveShadow = true; g.add(m);
@@ -4903,6 +5153,16 @@ function buildTiles(scene, th) {
     o.anchor = grp(g, 0, o.anchorY, o.anchorZ || 0);
     o.stack = { key: null, obj: null };
   }
+  // 움직이는 조리대: 하나를 만들어 처음 칸과 옮겨 갈 칸이 같이 씀 (지금 조리대인 칸에 맞춰 미끄러짐)
+  (S.slides || []).forEach(([a, b]) => {
+    const o = { g: grp(scene, a.x + 0.5, 0, a.y + 0.5), slot: { key: null, obj: null }, stack: { key: null, obj: null }, mv: true, anchorY: 0.86 };
+    const bm = new THREE.Mesh(geo('box'), bodyM); bm.scale.set(1, 1.08, 1); bm.position.y = 0.24; bm.castShadow = bm.receiveShadow = true; o.g.add(bm);
+    const tm = new THREE.Mesh(geo('box'), topM); tm.scale.set(1, 0.08, 1); tm.position.y = 0.82; tm.castShadow = tm.receiveShadow = true; o.g.add(tm);
+    for (let k = 0; k < 4; k++) for (const z of [-0.505, 0.505]) M('box', k % 2 ? '#2b1d14' : '#f2b705', 0.25, 0.1, 0.012, -0.375 + k * 0.25, 0.08, z, o.g, false);
+    for (let k = 0; k < 4; k++) for (const x of [-0.505, 0.505]) M('box', k % 2 ? '#2b1d14' : '#f2b705', 0.012, 0.1, 0.25, x, 0.08, -0.375 + k * 0.25, o.g, false);
+    o.anchor = grp(o.g, 0, 0.86, 0);
+    R3.tileObj[tIdx(a.x, a.y)] = o; R3.tileObj[tIdx(b.x, b.y)] = o;
+  });
 }
 
 /* ---------- 셰프 ---------- */
@@ -5186,6 +5446,13 @@ function render3D(now) {
       o.bridgeMat.opacity = open ? 1 : Math.max(0, 1 + o.bridge.position.y);
       o.bridge.visible = o.bridge.position.y > -1.3;
       continue;
+    }
+    if (o.mv) { // 움직이는 조리대: 지금 조리대인 칸만 처리
+      if (s.ty !== 'counter') continue;
+      const k = Math.min(1, dt * 7), so = slideOff(s);
+      o.g.position.x += (s.x + 0.5 - o.g.position.x) * k; o.g.position.z += (s.y + 0.5 - o.g.position.z) * k;
+      o.g.position.y = so && so.warn ? Math.abs(Math.sin(now * 22)) * 0.05 : 0;
+      o.g.rotation.y = so && so.warn ? Math.sin(now * 31) * 0.03 : 0;
     }
     if (!o.anchor) continue;
     // 놓인 물건
