@@ -233,6 +233,7 @@ kbd{display:inline-block;background:linear-gradient(#fff,#eee2cc);border:2px sol
 .lb .st{color:#f0a020;letter-spacing:-1px;width:44px;text-align:right}
 .lb li.me{background:#ffe9b8;border-radius:8px;padding-left:4px}
 .lb .note{color:#9a7b5a;font-size:13px;margin-top:3px}
+.btn.assist.on{background:linear-gradient(#d3f9d8,#8ce99a)}
 body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
 @media (prefers-reduced-motion:reduce){.screen.leaving{display:none!important}.screen:not(.hidden),.screen:not(.hidden) .panel,#scr-title:not(.hidden) *,#scr-result:not(.hidden) *{animation:none!important}#wipe.go{display:none}}
 </style>
@@ -308,6 +309,8 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
       </select></div>
     <div class="row"><button class="btn sec" id="bMusic" style="flex:1"></button><button class="btn sec" id="bSfx" style="flex:1"></button></div>
     <div class="muted" style="margin:6px 0">음악은 게임 중 <kbd>M</kbd> 키로도 켜고 끌 수 있어요.</div>
+    <button class="btn sec assist" id="bAssist"></button>
+    <div class="muted" style="margin:4px 0 8px;font-size:14px;line-height:1.5">제한 시간과 손님 대기 시간이 1.5배로 늘고, 요리가 타도 불이 나지 않아요. 별은 그대로 받을 수 있지만 친구 순위표에는 올라가지 않아요. 같이 할 때는 호스트의 설정을 따라요.</div>
     <button class="btn" data-back="title">돌아가기</button>
   </div>
 </div>
@@ -322,6 +325,7 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
       <tr><td>작업 / 던지기</td><td><kbd>E</kbd> 또는 <kbd>K</kbd> · 터치: 작업 — 도마에서 썰기, 싱크대에서 설거지, 재료 들고 누르면 던지기, 소화기 들고 누르고 있으면 분사</td></tr>
       <tr><td>대시</td><td><kbd>Shift</kbd> 또는 <kbd>L</kbd></td></tr>
       <tr><td>셰프 교대 (혼자 할 때)</td><td><kbd>Tab</kbd> 또는 <kbd>Q</kbd></td></tr>
+      <tr><td>빠른 신호</td><td><kbd>1</kbd> 접시 줘! · <kbd>2</kbd> 불이야! · <kbd>3</kbd> 도와줘! · <kbd>4</kbd> 좋아! — 셰프 머리 위에 말풍선</td></tr>
       <tr><td>메뉴</td><td><kbd>Esc</kbd> 또는 오른쪽 위 버튼</td></tr>
       <tr><td>음악 켜기/끄기</td><td><kbd>M</kbd> 또는 타이틀·메뉴의 음악 버튼</td></tr>
     </table>
@@ -393,6 +397,7 @@ body.roomnet #manualHost,body.roomnet #manualJoin{display:none}
       <div class="muted" id="hostStagesLbl">스테이지 (호스트가 선택)</div>
       <div class="stages" id="hostStages"></div>
       <div class="lb hidden" id="lbHost"></div>
+      <button class="btn sec assist" id="bAssistL" style="margin:6px 0 0;padding:8px 12px;font-size:16px"></button>
       <button class="btn" id="bHostStart">시작!</button>
       <details id="manualHost">
         <summary>방 코드가 안 될 때: 수동 초대 코드</summary>
@@ -916,9 +921,10 @@ function buildStatic(si) {
   return { si, st, W, H, tiles, spawns, hasBridge: tiles.some(t => t.ty === 'bridge') };
 }
 
-function buildWorld(si, humans) {
+function buildWorld(si, humans, assist) {
   STATIC = buildStatic(si);
   const S = STATIC, st = S.st;
+  const as = !!assist && !st.tut; // 도움 모드 (튜토리얼에서는 끔)
   const tiles = S.tiles.map(t => {
     const d = { item: null, fire: 0, fs: 0, n: 0, prog: 0 };
     if (t.ch === 'S') d.item = newPot();
@@ -939,7 +945,8 @@ function buildWorld(si, humans) {
   }
   return {
     si, tiles, chefs, floor: [], orders: [], oid: 0, ot: 3,
-    time: st.time, score: 0, served: 0, failed: 0, bt: 0,
+    time: st.time * (as ? 1.5 : 1), score: 0, served: 0, failed: 0, bt: 0, as,
+    cb: [1, 1], // 연속 배달 팁 배수 (팀별, 협동은 0번만 씀)
     state: 'count', count: 3.5, ret: [], events: [], evId: 0, clock: 0,
     ctrl: {}, // owner slot -> 조작 중인 셰프 인덱스
     tut: st.tut ? { i: 0, t: 0, sx: S.spawns[0].x, sy: S.spawns[0].y } : null,
@@ -1261,13 +1268,16 @@ function serve(c, plate, win) {
   const o = G.orders[best];
   const tip = Math.ceil(8 * o.t / o.max);
   if (tip >= 8 && G.stat) G.stat.tips++;
-  const pts = RECIPES[o.r].pts + tip;
+  // 연속 배달: 가장 먼저 들어온 주문부터 내면 팁 배수가 ×1→×2→×3으로 오르고, 순서를 건너뛰면 ×1로 돌아감
+  const ti = tm < 0 ? 0 : tm, inOrder = teamOrders(tm)[0] === o, mult = inOrder ? G.cb[ti] : 1;
+  G.cb[ti] = inOrder ? Math.min(3, G.cb[ti] + 1) : 1;
+  const pts = RECIPES[o.r].pts + tip * mult;
   G.score += pts; G.served++;
   if (G.vs) { G.vs.sc[tm] += pts; G.vs.sv[tm]++; }
   G.orders.splice(best, 1);
   c.held = null;
   G.ret.push({ t: RET_T, w: win ? [win.x, win.y] : null });
-  ev('serve', { pts, tip, r: o.r, team: tm });
+  ev('serve', { pts, tip, mult, r: o.r, team: tm });
   if (teamOrders(tm).length === 0) G.ot = Math.min(G.ot, 1.5);
 }
 function startWork(c) {
@@ -1647,6 +1657,7 @@ function tutStep(dt) {
 }
 function startFire(s, d) {
   if (d.fire > 0) return;
+  if (G.as) { ev('smoke', { x: s.x, y: s.y }); return; } // 도움 모드: 요리는 타도 불은 나지 않음
   if (G.stat) G.stat.fires++;
   d.fire = 30; d.fs = 0;
   // 불 붙은 자리의 재료·접시 내용물은 탐
@@ -1701,8 +1712,9 @@ function teamOrders(tm) { return tm < 0 || !G.vs ? G.orders : G.orders.filter(o 
 function newOrder() {
   const rs = STATIC.st.recipes;
   const r = rs[Math.floor(Math.random() * rs.length)];
-  if (G.vs) { for (const tm of [0, 1]) if (teamOrders(tm).length < 5) G.orders.push({ id: ++G.oid, r, t: STATIC.st.ot, max: STATIC.st.ot, tm }); return; }
-  G.orders.push({ id: ++G.oid, r, t: STATIC.st.ot, max: STATIC.st.ot });
+  const ot = STATIC.st.ot * (G.as ? 1.5 : 1); // 도움 모드: 손님이 1.5배 오래 기다림
+  if (G.vs) { for (const tm of [0, 1]) if (teamOrders(tm).length < 5) G.orders.push({ id: ++G.oid, r, t: ot, max: ot, tm }); return; }
+  G.orders.push({ id: ++G.oid, r, t: ot, max: ot });
 }
 function stepOrders(dt) {
   if (STATIC.st.tut) { // 튜토리얼: 주문은 시간 제한 없이 하나만
@@ -1714,7 +1726,7 @@ function stepOrders(dt) {
   for (let i = G.orders.length - 1; i >= 0; i--) {
     const o = G.orders[i];
     o.t -= dt;
-    if (o.t <= 0) { G.orders.splice(i, 1); G.failed++; if (!G.vs) G.score = Math.max(0, G.score - 10); ev('expire', { vs: !!G.vs }); }
+    if (o.t <= 0) { G.orders.splice(i, 1); G.failed++; if (!G.vs) G.score = Math.max(0, G.score - 10); G.cb[o.tm | 0] = 1; ev('expire', { vs: !!G.vs }); }
   }
   G.ot -= dt;
   if (G.ot <= 0) {
@@ -2025,7 +2037,7 @@ function hostMsg(L, m) {
       delete NET.remoteIn[sl]; delete NET.lastC[sl];
       G.chefs.forEach(c => { if (c.owner === sl) c.off = false; });
       L.send({ t: 'welcome', slot: sl, rj: 1 });
-      L.send({ t: 'start', si: G.si, humans: NET.humans, ev: G.evId || 0 });
+      L.send({ t: 'start', si: G.si, humans: NET.humans, ev: G.evId || 0, as: G.as });
       ev('msg', { slot: -1, text: old.name + ' 님이 다시 들어왔어요' }); sfx('join');
       broadcastLobby();
       return;
@@ -2062,7 +2074,7 @@ function hostDrop(L) {
 }
 function broadcast(o) { NET.links.forEach(L => { if (L.slot >= 0) L.send(o); }); }
 function broadcastLobby() {
-  broadcast({ t: 'lobby', players: NET.lobby, stage: NET.vs ? NET.vsSel : NET.stageSel, vs: !!NET.vs });
+  broadcast({ t: 'lobby', players: NET.lobby, stage: NET.vs ? NET.vsSel : NET.stageSel, vs: !!NET.vs, as: ASSIST.on });
   if (!NET.inGame) renderLobby();
 }
 async function hostManualInvite() {
@@ -2157,12 +2169,12 @@ function guestMsg(m) {
     case 'welcome': NET.mySlot = m.slot; if (!m.rj) showLobby(); break;
     case 'reject': leaveToTitle(m.why); break;
     case 'lobby':
-      NET.lobby = m.players; NET.stageSel = m.stage; NET.vs = !!m.vs;
+      NET.lobby = m.players; NET.stageSel = m.stage; NET.vs = !!m.vs; NET.as = !!m.as;
       if (!NET.inGame || m.back) { if (m.back) { NET.inGame = false; G = null; } if (cuOpen() && !m.back) renderLobby(); else showLobby(); }
       break;
     case 'start':
       NET.inGame = true;
-      G = buildWorld(m.si, m.humans);
+      G = buildWorld(m.si, m.humans, m.as);
       G.lastEv = m.ev || 0; predReset(); // 다시 들어온 경우 지난 효과음은 건너뜀
       hideScreens(); showGameUI(true); wipeIn();
       break;
@@ -2181,7 +2193,7 @@ function makeSnap() {
     tl, f: G.floor.map(f => [Math.round(f.x), Math.round(f.y), Math.round(f.z), f.it]),
     ev: G.events.filter(e => G.clock - e.at < 1),
     mi: G.mice.map(m => [Math.round(m.x), Math.round(m.y), +m.a.toFixed(2), m.it, m.st === 'flee' ? 1 : 0]),
-    gs: G.stat, vs: G.vs || null,
+    gs: G.stat, vs: G.vs || null, cb: G.cb, as: G.as ? 1 : 0,
   };
 }
 function applySnap(m) {
@@ -2212,6 +2224,7 @@ function applySnap(m) {
   m.tl.forEach(a => { const d = G.tiles[a[0]]; if (!d) return; d.item = a[1]; d.fire = a[2]; d.n = a[3]; d.prog = a[4]; });
   G.floor = m.f.map(a => ({ x: a[0], y: a[1], z: a[2], it: a[3] }));
   if (m.gs) G.stat = m.gs;
+  if (Array.isArray(m.cb)) G.cb = m.cb;
   G.vs = m.vs || null;
   G.mice = (m.mi || []).map(a => ({ x: a[0], y: a[1], a: a[2], it: a[3], st: a[4] ? 'flee' : 'go' }));
   m.ev.forEach(e => { if (e.id > G.lastEv) { G.lastEv = e.id; playEvent(e); } });
@@ -2232,7 +2245,9 @@ setInterval(() => {
 }, 1000);
 
 /* ---------------- 입력 ---------------- */
-const LI = { mx: 0, my: 0, ah: false, g: 0, a: 0, d: 0, sw: 0 };
+const LI = { mx: 0, my: 0, ah: false, g: 0, a: 0, d: 0, sw: 0, em: 0, emk: 0 };
+const EMOTE_TXT = ['🍽️ 접시 줘!', '🔥 불이야!', '🙋 도와줘!', '👍 좋아!'];
+const EMOTES = {}; // 셰프 번호 → { k, at }
 const keys = new Set();
 const JOY = { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
 let touchMode = false;
@@ -2252,6 +2267,8 @@ addEventListener('keydown', e => {
   if (KEYMAP.act.includes(e.code)) { LI.a++; sendInputNow(); }
   if (KEYMAP.dash.includes(e.code)) { LI.d++; sendInputNow(); }
   if (KEYMAP.swap.includes(e.code)) { LI.sw++; sendInputNow(); }
+  const ek = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code) >= 0 ? ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code) : ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code);
+  if (ek >= 0) { LI.emk = ek; LI.em++; sendInputNow(); } // 빠른 신호
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -2309,7 +2326,7 @@ let lastInSend = 0;
 function sendInputNow() {
   if (NET.mode !== 'guest' || !NET.hostLink || !G) return;
   readLocal();
-  NET.hostLink.send({ t: 'in', q: ++IN_Q, mx: LI.mx, my: LI.my, ah: LI.ah, g: LI.g, a: LI.a, d: LI.d, sw: LI.sw });
+  NET.hostLink.send({ t: 'in', q: ++IN_Q, mx: LI.mx, my: LI.my, ah: LI.ah, g: LI.g, a: LI.a, d: LI.d, sw: LI.sw, em: LI.em, emk: LI.emk });
   lastInSend = performance.now(); lastSentMv = LI.mx + ',' + LI.my;
 }
 let IN_Q = 0, lastSentMv = '';
@@ -2373,14 +2390,15 @@ function gatherInputs() {
     const mine = G.chefs.filter(c => c.owner === slot);
     if (G.ctrl[slot] === undefined) G.ctrl[slot] = mine[0].i;
     if (!src || mine[0].off) continue;
-    const last = NET.lastC[slot] || (NET.lastC[slot] = { g: src.g, a: src.a, d: src.d, sw: src.sw });
+    const last = NET.lastC[slot] || (NET.lastC[slot] = { g: src.g, a: src.a, d: src.d, sw: src.sw, em: src.em | 0 });
     const inp = { mx: src.mx, my: src.my, ah: !!src.ah, g: src.g > last.g, a: src.a > last.a, d: src.d > last.d };
     if (src.sw > last.sw && mine.length > 1) {
       const k = mine.findIndex(c => c.i === G.ctrl[slot]);
       G.ctrl[slot] = mine[(k + 1) % mine.length].i;
       ev('swap', { slot });
     }
-    Object.assign(last, { g: src.g, a: src.a, d: src.d, sw: src.sw });
+    if ((src.em | 0) > (last.em | 0)) { const k = src.emk | 0; if (k >= 0 && k < EMOTE_TXT.length) ev('emote', { i: G.ctrl[slot], k }); }
+    Object.assign(last, { g: src.g, a: src.a, d: src.d, sw: src.sw, em: src.em | 0 });
     if (G.state !== 'play') continue;
     out[G.ctrl[slot]] = inp;
     if (slot !== NET.mySlot) (G.aq || (G.aq = [0, 0, 0, 0]))[slot] = src.q | 0; // 게스트에게 '여기까지 반영했어' 알림
@@ -2419,6 +2437,7 @@ function sfx(k) {
     case 'join': tone(700, .08, 'triangle', .05); setTimeout(() => tone(1050, .1, 'triangle', .05), 80); break;
     case 'bridge': tone(250, .15, 'triangle', .05, 400); break;
     case 'swap': tone(800, .05, 'triangle', .04); break;
+    case 'emote': tone(990, .05, 'sine', .05); setTimeout(() => tone(1320, .07, 'sine', .05), 60); break;
     case 'tut': tone(784, .1, 'triangle', .05); setTimeout(() => tone(1175, .16, 'triangle', .05), 90); break;
     case 'ding': [1568, 2093].forEach((f, i) => setTimeout(() => tone(f, .1, 'sine', .05), i * 90)); break;
     case 'burnwarn': for (let i = 0; i < 3; i++) setTimeout(() => tone(1320, .07, 'square', .045), i * 140); break;
@@ -2435,6 +2454,17 @@ function sfx(k) {
   }
 }
 /* ---------------- 배경 음악 (WebAudio로 직접 연주하는 자작곡) ---------------- */
+// 도움 모드 설정 (따로 저장: 기존 저장 데이터와 섞이지 않음)
+const ASSIST = (() => { const a = { on: false }; try { Object.assign(a, JSON.parse(localStorage.getItem('undercooked_assist_v1')) || {}); } catch (e) {} a.on = !!a.on; return a; })();
+function setAssist(on) {
+  ASSIST.on = !!on; try { localStorage.setItem('undercooked_assist_v1', JSON.stringify(ASSIST)); } catch (e) {}
+  renderAssist();
+  if (NET.mode === 'host' && !NET.inGame) broadcastLobby();
+}
+function renderAssist() {
+  const t = '🛟 도움 모드: ' + (ASSIST.on ? '켜짐' : '꺼짐');
+  ['bAssist', 'bAssistL'].forEach(id => { const b = $(id); if (b) { b.textContent = t; b.classList.toggle('on', ASSIST.on); } });
+}
 const SND = (() => { const s = { music: true, sfx: true }; try { Object.assign(s, JSON.parse(localStorage.getItem('undercooked_audio_v1')) || {}); } catch (e) {} return s; })();
 function saveSnd() { try { localStorage.setItem('undercooked_audio_v1', JSON.stringify(SND)); } catch (e) {} }
 const NOTE_IDX = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -2558,7 +2588,9 @@ function playEvent(e) {
   if (typeof fx3D === 'function') { try { fx3D(e); } catch (er) {} }
   if (e.type === 'msg') { if (e.slot === NET.mySlot || e.slot === -1) toast(e.text); return; }
   if (e.type === 'swap') { if (e.slot === NET.mySlot) sfx('swap'); return; }
-  if (e.type === 'serve') { POPS.push({ text: (e.team >= 0 ? TEAM_NAMES[e.team] + ' ' : '') + '+' + e.pts, t: 1.2, col: '#2b8a3e' }); }
+  if (e.type === 'smoke') { toast('요리가 탔어요! (도움 모드라 불은 안 나요)'); sfx('expire'); return; }
+  if (e.type === 'emote') { EMOTES[e.i] = { k: e.k, at: performance.now() }; sfx('emote'); return; }
+  if (e.type === 'serve') { POPS.push({ text: (e.team >= 0 ? TEAM_NAMES[e.team] + ' ' : '') + '+' + e.pts + (e.mult > 1 ? '  팁 ×' + e.mult + '!' : ''), t: 1.2, col: '#2b8a3e' }); }
   if (e.type === 'expire') { POPS.push({ text: e.vs ? '손님이 떠났어요' : '-10 손님이 떠났어요', t: 1.4, col: '#c92a2a' }); }
   if (e.type === 'fire') toast('불이야!! 소화기!');
   if (e.type === 'powerwarn') toast('전등이 깜빡여요… 곧 정전!');
@@ -3367,6 +3399,16 @@ function drawHUD(now) {
   coinIcon(c, sx + 24, sy + 23, 13);
   stext(c, String(G.score), sx + 88, sy + 33, 27, '#ffd04a');
   }
+  if (!STATIC.st.tut && G.state === 'play') { // 연속 배달 팁 배수
+    const me = G.chefs.find(q => q.owner === NET.mySlot), ti = G.vs ? (me ? me.team | 0 : 0) : 0, m = (G.cb && G.cb[ti]) || 1;
+    const t = '다음 팁 ×' + m, sub = '먼저 온 주문부터!';
+    c.font = F(15); const w = Math.max(c.measureText(t).width, (c.font = FB(11), c.measureText(sub).width)) + 22;
+    const bx = G.vs ? VW / 2 + 160 : sx - w - 8, by = G.vs ? (touchMode ? 104 : VH - 58) : sy + 4;
+    hud(c, bx, by, w, 40, 12);
+    c.textAlign = 'center';
+    c.font = F(15); c.fillStyle = m >= 4 ? '#ff922b' : m >= 2 ? '#ffd04a' : '#fff3dc'; c.fillText(t, bx + w / 2, by + 19);
+    c.font = FB(11); c.fillStyle = 'rgba(255,243,220,.75)'; c.fillText(sub, bx + w / 2, by + 34);
+  }
   if (!STATIC.st.tut && !G.vs) { // 별 진행도: 다음 별까지 남은 점수
     const ss = STATIC.st.stars, got = ss.filter(v => G.score >= v).length;
     const t = got >= 3 ? '★★★ 달성!' : `${'★'.repeat(got)}${'☆'.repeat(3 - got)} 다음 별까지 ${ss[got] - G.score}`;
@@ -3376,6 +3418,20 @@ function drawHUD(now) {
     c.font = F(13); c.textAlign = 'center'; c.fillStyle = got >= 3 ? '#ffc531' : '#fff3dc'; c.fillText(t, sx + 75, by + 16);
   }
   drawTut(now);
+  // 빠른 신호 말풍선 (셰프 머리 위)
+  if (WPROJ) for (const i in EMOTES) {
+    const em = EMOTES[i], ch = G.chefs[i], age = (performance.now() - em.at) / 1000;
+    if (!ch || age > 2.2 || ch.fall > 0) { if (age > 2.2) delete EMOTES[i]; continue; }
+    const [x, y] = WPROJ(ch.x, ch.y, T * 1.45), t = EMOTE_TXT[em.k] || '';
+    const pop = Math.min(1, age / 0.12), k = 0.6 + 0.4 * pop + (age < 0.25 ? Math.sin(age / 0.25 * Math.PI) * 0.08 : 0);
+    c.save(); c.globalAlpha = age > 1.8 ? (2.2 - age) / 0.4 : 1; c.translate(x, y); c.scale(k, k);
+    c.font = F(17); const w = c.measureText(t).width + 24, h = 34;
+    c.fillStyle = '#fffaf0'; c.strokeStyle = '#2b1d14'; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(-w / 2, -h - 10, w, h, 12); c.moveTo(-7, -11); c.lineTo(0, 0); c.lineTo(7, -11); c.fill(); c.stroke();
+    c.fillStyle = '#fffaf0'; c.fillRect(-6, -13, 12, 4);
+    c.fillStyle = '#2b1d14'; c.textAlign = 'center'; c.fillText(t, 0, -h / 2 - 4);
+    c.restore();
+  }
   // 점수 팝업
   for (let i = POPS.length - 1; i >= 0; i--) {
     const p = POPS[i]; p.t -= 1 / 60; if (p.t <= 0) { POPS.splice(i, 1); continue; }
@@ -3705,7 +3761,7 @@ function renderLobby() {
     $('bHostStart').textContent = NET.vs ? (n < 2 ? '대전은 2명 이상 필요해요' : `대전 시작! (${n}명${n === 3 ? ' — 2대1' : ''})`) : n === 1 ? '시작! (혼자 — 셰프 2명 교대)' : `시작! (${n}명)`;
     $('bHostStart').disabled = NET.vs && n < 2;
   } else {
-    $('guestStageName').textContent = (NET.vs ? '대전 모드: ' : '선택된 스테이지: ') + stageName(NET.stageSel);
+    $('guestStageName').textContent = (NET.vs ? '대전 모드: ' : '선택된 스테이지: ') + stageName(NET.stageSel) + (NET.as ? ' · 🛟 도움 모드' : '');
   }
 }
 /* ---------------- 셰프 꾸미기 화면 ---------------- */
@@ -3756,7 +3812,7 @@ function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp
 
 function startSolo(si) {
   NET.mode = 'solo'; NET.mySlot = 0; NET.lastC = {}; NET.remoteIn = {};
-  G = buildWorld(si, [{ slot: 0, name: myName(), looks: MY_LOOKS }]);
+  G = buildWorld(si, [{ slot: 0, name: myName(), looks: MY_LOOKS }], ASSIST.on);
   hideScreens(); showGameUI(true); wipeIn(); audio();
 }
 function hostStartGame() {
@@ -3765,8 +3821,8 @@ function hostStartGame() {
   NET.inGame = true; NET.lastC = {}; NET.goneP = {};
   const humans = NET.lobby.map(p => ({ slot: p.slot, name: p.name, look: cleanLook(p.look, p.slot) }));
   NET.humans = humans;
-  G = buildWorld(si, humans);
-  broadcast({ t: 'start', si, humans });
+  G = buildWorld(si, humans, ASSIST.on);
+  broadcast({ t: 'start', si, humans, as: G.as });
   hideScreens(); showGameUI(true); wipeIn(); audio();
 }
 function showResult() {
@@ -3781,6 +3837,7 @@ function showResult() {
   $('resDetail').innerHTML = `배달 ${G.served}건 · 놓친 주문 ${G.failed}건<br>별 기준: ${st.stars.join(' / ')}점` +
     (`<br>${stars === 0 ? '사장님: “음… 내일 다시 출근하게.”' : stars === 3 ? '사장님: “자네, 덜 익은 줄 알았는데 완벽하구먼!”' : '사장님: “나쁘지 않아. 나쁘지 않아…”'}`);
   if (st.vs) showVsResult();
+  if (G.as) $('resDetail').innerHTML += '<br>🛟 도움 모드 (시간 1.5배 · 불 안 남)';
   $('resDetail').innerHTML += achNote(newAch);
   const b = $('resBtns'); b.innerHTML = '';
   const add = (t, fn, sec) => { const e = document.createElement('button'); e.className = 'btn' + (sec ? ' sec' : ''); e.textContent = t; e.onclick = fn; b.appendChild(e); };
@@ -3797,9 +3854,9 @@ function showResult() {
   }
   LB.lastRes = null; $('lbRes').classList.add('hidden');
   if (!st.vs && LB.db) {
-    LB.lastRes = G.si; LB.saveNote = '';
+    LB.lastRes = G.si; LB.saveNote = G.as ? '🛟 도움 모드로 한 판이라 순위표에는 올리지 않았어요.' : '';
     const names = []; G.chefs.forEach(c => { if (!names.some(n => n.o === c.owner)) names.push({ o: c.owner, n: c.name }); });
-    lbSave(G.si, G.score, stars, NET.mode === 'solo' ? [myName()] : names.map(x => String(x.n || '셰프').slice(0, 8)));
+    if (!G.as) lbSave(G.si, G.score, stars, NET.mode === 'solo' ? [myName()] : names.map(x => String(x.n || '셰프').slice(0, 8)));
   }
   show('result'); showGameUI(false); lbRender();
 }
@@ -3886,6 +3943,7 @@ function setupUI() {
   $('bJoin').onclick = () => { audio(); withNet(openJoin); };
   const openJoin = () => { document.body.classList.toggle('roomnet', !!ROOM_NS); $('joinStatus').textContent = ''; $('mjStatus').textContent = ''; $('mjAnswerBox').classList.add('hidden'); show('join'); setTimeout(() => $('joinCode').focus(), 50); };
   $('bJoinGo').onclick = guestJoinCode;
+  $('bAssist').onclick = () => setAssist(!ASSIST.on); $('bAssistL').onclick = () => setAssist(!ASSIST.on); renderAssist();
   $('bMsgRejoin').onclick = () => { audio(); $('bMsgRejoin').classList.add('hidden'); withNet(() => { document.body.classList.toggle('roomnet', !!ROOM_NS); $('joinStatus').textContent = ''; $('joinCode').value = LAST_JOIN || ''; show('join'); guestJoinCode(); }); };
   $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') guestJoinCode(); });
   $('bMjAnswer').onclick = guestManualAnswer;
