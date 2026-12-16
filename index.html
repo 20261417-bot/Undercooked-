@@ -2150,6 +2150,7 @@ function hostStart() {
   NET.vs = false;
   NET.stageSel = firstPlayable();
   showLobby();
+  if (EMB_MP) embedMpHint();
   if (ROOM_NS) hostOpenRoom(0); else hostOpenPeer(0);
 }
 function hostOpenPeer(tries) {
@@ -2750,9 +2751,9 @@ function updateSndUI() {
 ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => audio(), true));
 
 let toastT = null;
-function toast(t) {
+function toast(t, ms) {
   const e = $('toast'); e.textContent = t; e.style.opacity = 1;
-  clearTimeout(toastT); toastT = setTimeout(() => e.style.opacity = 0, 1400);
+  clearTimeout(toastT); toastT = setTimeout(() => e.style.opacity = 0, ms || 1400);
 }
 const POPS = []; // 화면에 뜨는 점수 등
 function playEvent(e) {
@@ -3699,6 +3700,8 @@ function anyScreenOpen() { return SCREENS.some(s => !$('scr-' + s).classList.con
 function wipeIn() { const w = $('wipe'); if (!w) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); clearTimeout(wipeIn.t); wipeIn.t = setTimeout(() => w.classList.remove('go'), 800); }
 // Claude 아티팩트처럼 다른 페이지 안(iframe)에 들어가 있으면 WebRTC·외부 연결이 막혀 멀티플레이가 안 됨
 const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+// 다른 페이지에 iframe으로 박힌 경우(예: Google Apps Script): 멀티플레이를 '시도'는 해 봄. Claude 아티팩트(window.claude)는 전용 경로가 있어 그대로 둠
+const EMB_MP = EMBEDDED && !window.claude;
 /* --- 친구 순위표 (Claude 아티팩트의 db 기능) ---
    사람마다 scores/<내 id> 문서 하나에 스테이지별 최고 기록을 저장. 모두 읽을 수 있고, 각자 자기 것만 씀.
    HTML 파일을 직접 열었을 때(db 없음)는 순위표를 숨김. */
@@ -3856,15 +3859,20 @@ function lbRelayTick() {
 // 멀티플레이 버튼: 아티팩트의 room을 쓸 수 있으면 그걸로, 아니면 PeerJS(직접 연 파일). 아티팩트인데 room이 없으면 안내
 let netWaiting = false;
 function withNet(fn) {
-  if (ROOM_NS !== undefined || !window.claude) { if (!ROOM_NS && EMBEDDED) return embedNote(); return fn(); }
+  if (ROOM_NS !== undefined || !window.claude) { if (!ROOM_NS && EMBEDDED && window.claude) return embedNote(); return fn(); }
   if (netWaiting) return; netWaiting = true; toast('연결 기능을 준비하는 중…');
-  roomNS(8000).then(r => { netWaiting = false; if (!r && EMBEDDED) embedNote(); else fn(); });
+  roomNS(8000).then(r => { netWaiting = false; if (!r && EMBEDDED && window.claude) embedNote(); else fn(); });
 }
 function embedNote() {
   $('msgText').textContent = '여기서는 멀티플레이를 쓸 수 없어요';
   const sub = $('msgSub'); sub.classList.remove('hidden'); $('bMsgRejoin').classList.add('hidden');
   sub.innerHTML = '이 화면(다른 페이지 안에 들어간 게임)에서는 친구와 연결할 수 없어요. Claude 아티팩트라면 <b>로그인한 상태</b>로, 공유받은 계정에서 열어야 해요.<br>· <b>혼자 하기</b>는 그대로 할 수 있어요.<br>· 또는 이 게임의 <b>HTML 파일</b>을 각자 크롬에서 직접 열어 주세요.';
   show('msg');
+}
+let embedHintShown = false;
+function embedMpHint() {
+  if (embedHintShown) return; embedHintShown = true;
+  toast('이 화면(다른 페이지 속 게임)에서는 자동 연결이 막힐 수 있어요. 안 되면 아래 ‘수동 연결 코드’를 쓰세요.', 5200);
 }
 function showGameUI(on) { $('escbtn').classList.toggle('hidden', !on); updateTouchUI(); }
 function myName() { return ($('nameInput').value.trim() || '셰프').slice(0, 8); }
@@ -4176,7 +4184,7 @@ function setupUI() {
   $('bTutHelp').onclick = () => { audio(); startSolo(TUT); };
   $('bHost').onclick = () => { audio(); withNet(hostStart); };
   $('bJoin').onclick = () => { audio(); withNet(openJoin); };
-  const openJoin = () => { document.body.classList.toggle('roomnet', !!ROOM_NS); $('joinStatus').textContent = ''; $('mjStatus').textContent = ''; $('mjAnswerBox').classList.add('hidden'); show('join'); setTimeout(() => $('joinCode').focus(), 50); };
+  const openJoin = () => { document.body.classList.toggle('roomnet', !!ROOM_NS); $('joinStatus').textContent = ''; $('mjStatus').textContent = ''; $('mjAnswerBox').classList.add('hidden'); show('join'); if (EMB_MP) embedMpHint(); setTimeout(() => $('joinCode').focus(), 50); };
   $('bJoinGo').onclick = guestJoinCode;
   $('bAssist').onclick = () => setAssist(!ASSIST.on); $('bAssistL').onclick = () => setAssist(!ASSIST.on); renderAssist();
   $('bMsgRejoin').onclick = () => { audio(); $('bMsgRejoin').classList.add('hidden'); withNet(() => { document.body.classList.toggle('roomnet', !!ROOM_NS); $('joinStatus').textContent = ''; $('joinCode').value = LAST_JOIN || ''; show('join'); guestJoinCode(); }); };
